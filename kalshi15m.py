@@ -217,35 +217,54 @@ def fetch():
     if listing.exists():
         markets = json.loads(listing.read_text())
     else:
-        markets, cursor = [], None
-        while True:
-            params = {"series_ticker": SERIES, "status": "settled", "limit": 1000,
-                      "min_close_ts": ts(P["start"]) + 900,
-                      "max_close_ts": ts(P["end"]) + 900}
-            if cursor:
-                params["cursor"] = cursor
-            d = get("/markets", params)
-            markets += [{k: m[k] for k in ("ticker", "open_time", "close_time",
-                                            "result")} for m in d["markets"]]
-            cursor = d.get("cursor")
-            if not cursor or not d["markets"]:
-                break
+        # Kalshi serves markets settled before its historical cutoff from
+        # /historical/*, and newer ones from the live endpoints.
+        by_ticker = {}
+        for path, extra in (("/historical/markets", {}),
+                            ("/markets", {"status": "settled"})):
+            cursor = None
+            while True:
+                params = {"series_ticker": SERIES, "limit": 1000,
+                          "min_close_ts": ts(P["start"]) + 900,
+                          "max_close_ts": ts(P["end"]) + 900, **extra}
+                if cursor:
+                    params["cursor"] = cursor
+                d = get(path, params)
+                for m in d["markets"]:
+                    row = {k: m[k] for k in ("ticker", "open_time",
+                                             "close_time", "result")}
+                    row["historical"] = path.startswith("/historical")
+                    by_ticker.setdefault(m["ticker"], row)
+                cursor = d.get("cursor")
+                if not cursor or not d["markets"]:
+                    break
+        # the historical endpoint ignores the close_ts filters; apply them here
+        lo, hi = pd.Timestamp(P["start"]), pd.Timestamp(P["end"])
+        markets = [m for m in by_ticker.values()
+                   if lo <= pd.Timestamp(m["open_time"]) <= hi]
         listing.write_text(json.dumps(markets))
     print(f"{len(markets)} markets listed")
 
     candles = CACHE / "candles"
     candles.mkdir(exist_ok=True)
-    for i, m in enumerate(markets):
-        f = candles / f"{m['ticker']}.json"
-        if f.exists():
-            continue
-        d = get(f"/series/{SERIES}/markets/{m['ticker']}/candlesticks",
-                {"start_ts": ts(m["open_time"]), "end_ts": ts(m["close_time"]),
-                 "period_interval": 1})
-        f.write_text(json.dumps(d.get("candlesticks", [])))
-        time.sleep(0.08)
-        if i % 500 == 0:
-            print(f"  {i}/{len(markets)}")
+    todo = [m for m in markets
+            if not (candles / f"{m['ticker']}.json").exists()]
+
+    def one(m):
+        path = (f"/historical/markets/{m['ticker']}/candlesticks"
+                if m.get("historical") else
+                f"/series/{SERIES}/markets/{m['ticker']}/candlesticks")
+        d = get(path, {"start_ts": ts(m["open_time"]),
+                       "end_ts": ts(m["close_time"]), "period_interval": 1})
+        (candles / f"{m['ticker']}.json").write_text(
+            json.dumps(d.get("candlesticks", [])))
+
+    # 6 workers stays well under Kalshi's public read rate limit
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for i, _ in enumerate(pool.map(one, todo)):
+            if i % 500 == 0:
+                print(f"  {i}/{len(todo)}")
     print("fetch complete")
 
 
@@ -265,8 +284,10 @@ def load():
         for c in json.loads(f.read_text()):
             k, rem = divmod(c["end_period_ts"] - t0, 60)
             try:
-                quotes[k] = (float(c["yes_bid"]["close_dollars"]),
-                             float(c["yes_ask"]["close_dollars"]))
+                # live endpoint: "close_dollars"; historical: "close" (dollars)
+                yb, ya = c["yes_bid"], c["yes_ask"]
+                quotes[k] = (float(yb.get("close_dollars", yb.get("close"))),
+                             float(ya.get("close_dollars", ya.get("close"))))
             except (KeyError, TypeError, ValueError):
                 continue
         out.append({"open": opened.tz_convert(None), "quotes": quotes,
