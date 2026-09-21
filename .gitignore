@@ -1,0 +1,12 @@
+.env
+*.env
+.venv/
+__pycache__/
+*.pyc
+.mcp-inspector/
+*token*
+*oauth*
+*.db
+data/
+logs/
+.DS_Store
