@@ -19,3 +19,5 @@ jobs:
         run: python crypto_trend.py --self-test
       - name: Kalshi 15-minute engine
         run: python kalshi15m.py --self-test
+      - name: Dual momentum engine
+        run: python dual_momentum.py --self-test
