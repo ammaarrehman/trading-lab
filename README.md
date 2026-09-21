@@ -11,11 +11,32 @@ before any money traded.** That was the intended outcome if the strategy failed.
 
 | Experiment | What was tested | Result |
 |---|---|---|
-| [Stock mean reversion](#result) | RSI(2) dip-buying on 50 large caps, 2015–2026 | **Rejected** — edge gone by 0.25% cost per trade |
-| [Crypto trend filter](#follow-up-crypto-trend-filter-also-rejected) | BTC/ETH above 200-day average, 2015–2026 | **Rejected** — didn't beat just holding Bitcoin |
-| [Kalshi 15-minute markets](#follow-up-kalshi-15-minute-bitcoin-markets-all-rejected) | 3 popular bot strategies, 8,623 real markets | **Rejected** — all three lose money after fees |
+| [Stock mean reversion](#experiment-1-stock-mean-reversion-rejected) | RSI(2) dip-buying on 50 large caps, 2015–2026 | **Rejected** — edge gone by 0.25% cost per trade |
+| [Crypto trend filter](#experiment-2-crypto-trend-filter-rejected) | BTC/ETH above 200-day average, 2015–2026 | **Rejected** — didn't beat just holding Bitcoin |
+| [Kalshi 15-minute markets](#experiment-3-kalshi-15-minute-bitcoin-markets-all-rejected) | 3 popular bot strategies, 8,623 real markets | **Rejected** — all three lose money after fees |
 
 Rules for the second and third experiments were committed to git **before** any data was downloaded.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/method-dark.svg">
+  <img alt="How every experiment was run: 1 write the rules, 2 commit to git, 3 build and self-test, 4 download data and run once, 5 verdict by the rules" src="docs/img/method-light.svg">
+</picture>
+
+### Proof the rules came first
+
+Git records when each file was committed, so the order is visible in the history:
+
+| | Rules committed | Engine committed | Results committed |
+|---|---|---|---|
+| Stock mean reversion | [`4fee93e`](https://github.com/ammaarrehman/trading-lab/commit/4fee93ec367250f9b8471a3c2c2d31dc4df772ec) Sep 20, 22:40 (decision table in `CLAUDE.md`) | [`f907d18`](https://github.com/ammaarrehman/trading-lab/commit/f907d1862a48a6fc3d58042ac7e8abe380da777d) 22:41 | [`0a9afb7`](https://github.com/ammaarrehman/trading-lab/commit/0a9afb76ce6dc92cca41a5d70bfbec0cb5c890a0) 22:48 |
+| Crypto trend filter | [`ddb0b41`](https://github.com/ammaarrehman/trading-lab/commit/ddb0b417e42154f80cb6434d90e5ee1fa9f33f89) 00:44 | [`fbc8894`](https://github.com/ammaarrehman/trading-lab/commit/fbc88943fcf7543766dbce2f715856d81f529b89) 00:45 | [`b9651a6`](https://github.com/ammaarrehman/trading-lab/commit/b9651a682fca907b567da6cfebd22c4b76235c4b) 00:45 |
+| Kalshi 15-minute | [`df46bc9`](https://github.com/ammaarrehman/trading-lab/commit/df46bc97acf895a0664d2e42e35d1b76aa6a2a4e) 01:13 | [`fcb192a`](https://github.com/ammaarrehman/trading-lab/commit/fcb192a43be148d893e02930546cde1099241d7c) 01:14 | [`f476564`](https://github.com/ammaarrehman/trading-lab/commit/f47656460d937654d8538fe2b50e3def3283eae0) 01:52 |
+
+Times are US Eastern; experiments 2 and 3 ran on Sep 21, 2026. Between the Kalshi
+engine and its results, two commits changed only the downloader ([`29ef0cf`](https://github.com/ammaarrehman/trading-lab/commit/29ef0cf90ddaae4a8a1402f89da10c438014c8bd),
+[`7281b2d`](https://github.com/ammaarrehman/trading-lab/commit/7281b2db4862652c7d2a0423f1f938d65b8236d2)); no strategy or rule
+changed. For experiment 1, the rules were settled in earlier planning sessions and
+first entered git with the project itself.
 
 ## Background
 
@@ -73,7 +94,7 @@ and a NaN RSI that silently passed as a valid entry signal.
 The simulated entries are dollar-amount market orders at the next open, matching
 Robinhood's fractional-share rules.
 
-## Result
+## Experiment 1: stock mean reversion (rejected)
 
 50 large-cap stocks, Jan 2015 – Sep 2026, $250 start
 ([full output](docs/results/fastpass-2026-09-20.txt)):
@@ -115,7 +136,7 @@ wasn't frequency. Per the pre-registered rules, the project stopped here.
 (Data note: Yahoo Finance's adjusted prices shift slightly between downloads, so
 reruns vary by about half a percentage point of total return. The verdict doesn't change.)
 
-## Follow-up: crypto trend filter (also rejected)
+## Experiment 2: crypto trend filter (rejected)
 
 Crypto was the obvious next idea, but Robinhood's crypto costs are higher
 (its fee schedule shows about 0.95% of each trade collected via the spread). So
@@ -134,6 +155,11 @@ shows the order.
 | Max drawdown | −71.6% | −83.4% |
 | Round trips | 37 | — |
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/crypto-dark.png">
+  <img alt="Log-scale chart: $250 held in Bitcoin grows to about $79,000; with the 200-day trend filter it grows to about $30,600" src="docs/img/crypto-light.png">
+</picture>
+
 **Verdict: rejected** ([full output](docs/results/crypto-trend-2026-09-21.txt)).
 On Bitcoin the filter didn't beat simply holding. It fell short on Sharpe, didn't
 reduce the drawdown enough (the bar was ≤ 60% of holding's), failed at 2% costs,
@@ -144,7 +170,7 @@ The 150-day average happened to beat holding on Bitcoin. Switching to it now
 would be exactly the after-the-fact tuning this project exists to avoid, so it
 stays a footnote.
 
-## Follow-up: Kalshi 15-minute Bitcoin markets (all rejected)
+## Experiment 3: Kalshi 15-minute Bitcoin markets (all rejected)
 
 Every 15 minutes, Kalshi opens a contract that pays $1 if Bitcoin ends the window
 higher than it started. Online, AI "bots" trading these markets are popular, so I
@@ -189,8 +215,14 @@ the recent half of the window.
 
 The account holds real money, so the setup assumed any AI involved could make mistakes:
 
-- The AI assistant was **never given order access**. Order, cancel and exercise tools
-  are denied at the client, and all authenticated Robinhood probes were run by me, not the model.
+- **The AI never placed, changed or cancelled an order.** All authenticated Robinhood
+  probes were run by me, not the model.
+- **A later audit found a gap in the guardrail.** The client-side block list named the
+  Robinhood tools under one prefix, but the desktop connector exposed them under a
+  different one, so the rules would not have matched. Nothing was ever called, and the
+  fix was structural: the Robinhood connector was disconnected, since no remaining
+  step needed it. Lesson: test that a permission rule actually blocks something;
+  don't assume it does.
 - Strategy parameters could not change after results were seen.
 - The raw platform schema was treated as the source of truth over any model's claims.
 - The planned architecture (never built) kept the only order credential in a separate
@@ -203,6 +235,7 @@ The account holds real money, so the setup assumed any AI involved could make mi
 - **Finding a dead strategy cheaply is a success.** This cost $0 in trading losses and caught the failure before any automation was built.
 - **Costs dominate short-horizon strategies.** Going from 5bp to 25bp slippage turned +53% into −41%, and on Kalshi, fees turned roughly break-even into a steady loss.
 - **A 92% win rate can still lose money.** What matters is how much you win compared with how much you lose.
+- **Guardrails need testing too.** A block list that looked right didn't match the real tool names.
 - **Cross-checking two models found bugs that each model missed on its own**, but the lookahead and invariant tests are what made the engine trustworthy.
 
 ## Run it
@@ -218,7 +251,7 @@ python3 crypto_trend.py --self-test && python3 crypto_trend.py
 python3 kalshi15m.py --self-test
 python3 kalshi15m.py --fetch && python3 kalshi15m.py   # ~30 min download
 
-pip install matplotlib && python3 make_charts.py && python3 make_charts.py --kalshi
+python3 make_charts.py && python3 make_charts.py --crypto && python3 make_charts.py --kalshi
 ```
 
 ## Layout
@@ -231,6 +264,6 @@ pip install matplotlib && python3 make_charts.py && python3 make_charts.py --kal
 - `docs/preregistration-*.md` — rules written before each follow-up test
 - `docs/results/` — test outputs
 - `docs/proposals.md` — research on what others run, and candidate next versions (not applied)
-- `CLAUDE.md` — the working rules given to the AI coding assistant
+- `CLAUDE.md` — the working rules given to the AI coding assistant (a snapshot from the start of the project; its status section is out of date by design)
 
 Not investment advice. This is an experiment, and its conclusion is negative.

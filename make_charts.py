@@ -3,6 +3,7 @@
 
     python3 make_charts.py            # stock charts, from a fresh backtest run
     python3 make_charts.py --kalshi   # Kalshi chart, from data/kalshi/ cache
+    python3 make_charts.py --crypto   # BTC trend filter vs holding
 """
 import argparse
 import matplotlib
@@ -103,11 +104,39 @@ def kalshi_main():
     print("Kalshi charts written to docs/img/")
 
 
+def crypto_main():
+    import crypto_trend as ct
+    _, _, eq, bench = ct.evaluate(ct.fetch("BTC-USD"))
+    for name, th in THEMES.items():
+        fig, ax = plt.subplots(figsize=(9, 4.2), facecolor=th["bg"])
+        style(ax, th)
+        ax.set_yscale("log")
+        for s, c, label in ((bench, th["bench"], "Hold BTC"),
+                            (eq, th["series"], "200-day trend filter")):
+            v = s * 250
+            ax.plot(v.index, v.values, color=c, linewidth=2)
+            ax.annotate(f"{label}  ${v.iloc[-1]:,.0f}", (v.index[-1], v.iloc[-1]),
+                        xytext=(8, 0), textcoords="offset points", va="center",
+                        color=th["ink"], fontsize=10)
+        ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+        ax.set_title("$250 in Bitcoin, 2015–2026, 1% cost per trade (log scale)",
+                     loc="left", color=th["ink"], fontsize=13, fontweight="bold",
+                     pad=12)
+        fig.subplots_adjust(left=0.1, right=0.74, top=0.86, bottom=0.1)
+        fig.savefig(f"docs/img/crypto-{name}.png", dpi=160, facecolor=th["bg"])
+        plt.close(fig)
+    print("crypto charts written to docs/img/")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--kalshi", action="store_true")
-    if ap.parse_args().kalshi:
+    ap.add_argument("--crypto", action="store_true")
+    a = ap.parse_args()
+    if a.kalshi:
         return kalshi_main()
+    if a.crypto:
+        return crypto_main()
     tk = [t.strip() for t in bt.DEFAULT_TICKERS.split(",")]
     data, spy = bt.fetch(tk, "2015-01-01", None)
     m = bt.metrics(bt.run_backtest(data, spy, start="2015-01-01"), spy)
