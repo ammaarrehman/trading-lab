@@ -12,8 +12,11 @@ Rules under test:
   Entry:   RSI(2) < 10  AND  close < SMA5  AND  close > 0.85*SMA200
            AND ATR14/close < 0.06
   Exit:    close > SMA5 | close < entry - 2.5*ATR14 | 10 bars | SPY < SMA200
-  Sizing:  dollar notional = min(1% equity / stop_dist * price, 20% equity)
-           shares and stop derived from the ACTUAL FILL, not the prior close
+  Sizing:  stop_dist = 2.5 * ATR14_at_signal (known at the signal close)
+           at next open, against OPEN equity (after exits):
+             notional = min(1% equity / stop_dist * open, 20% equity)
+           shares and stop derived from the ACTUAL FILL, not the prior close.
+           Slots, cash floor and position cap are re-validated at the open.
   Entry:   dollar-amount market order at next open, matching Robinhood's
            fractional model (market + regular_hours only)
 
@@ -130,8 +133,11 @@ class Stats:
     shortlisted: int = 0
     entries_attempted: int = 0
     entries_filled: int = 0
-    blocked_cash: int = 0
-    blocked_slots: int = 0
+    blocked_cash: int = 0           # cash floor at signal time
+    blocked_slots: int = 0          # shortlisted but no position slot
+    blocked_daily_cap: int = 0      # shortlisted but over max entries/day
+    blocked_at_open: int = 0        # failed re-validation at the open
+    expired_no_bar: int = 0         # no bar next session; signal expires
     exits_deferred: int = 0
 
 
@@ -142,6 +148,7 @@ class Book:
     trades: list = field(default_factory=list)
     equity_curve: list = field(default_factory=list)
     decisions: list = field(default_factory=list)
+    entries: list = field(default_factory=list)   # sizing audit per fill
     stats: Stats = field(default_factory=Stats)
 
     def equity(self, prices):
@@ -165,7 +172,7 @@ def run_backtest(data, spy, start=None, slippage_bps=None):
         raise SystemExit("No usable dates.")
 
     book = Book(cash=P["starting_equity"])
-    pending_entries = []      # (ticker, notional, stop_distance)
+    pending_entries = []      # (ticker, stop_dist from ATR14_at_signal)
     pending_exits = {}        # ticker -> reason; PERSISTS until executed
 
     for date in dates:
@@ -188,17 +195,33 @@ def run_backtest(data, spy, start=None, slippage_bps=None):
                                      pos.entry_price, fill,
                                      pos.shares, reason))
 
-        # ---- entries at today's open; shares & stop from the ACTUAL fill
-        for t, notional, stop_dist in pending_entries:
-            if date not in data[t].index or t in book.positions:
+        # ---- entries at today's open. Size against OPEN equity (after
+        # exits) and the open price, then re-validate every risk limit
+        # against the current book — mirrors a fresh quote + pre-trade check
+        # immediately before a dollar_amount market order.
+        opens = {t: float(df.at[date, "open"])
+                 for t, df in data.items() if date in df.index}
+        for t, stop_dist in pending_entries:
+            if date not in data[t].index:
+                book.stats.expired_no_bar += 1
                 continue
-            fill = float(data[t].at[date, "open"]) * (1 + slip)
-            if fill <= 0 or notional > book.cash:
-                book.stats.blocked_cash += 1
+            open_px = opens[t]
+            open_eq = book.equity(opens)
+            notional = min(P["risk_per_trade"] * open_eq / stop_dist * open_px,
+                           P["max_position_pct"] * open_eq)
+            if (t in book.positions or open_px <= 0 or notional < 1.0
+                    or len(book.positions) >= P["max_positions"]
+                    or book.cash - notional < P["min_cash_pct"] * open_eq):
+                book.stats.blocked_at_open += 1
                 continue
+            fill = open_px * (1 + slip)
+            shares = notional / fill
             book.cash -= notional
-            book.positions[t] = Position(t, date, fill, notional / fill,
+            book.positions[t] = Position(t, date, fill, shares,
                                          fill - stop_dist)
+            book.entries.append((date, t, open_eq, notional,
+                                 shares * stop_dist, book.cash,
+                                 len(book.positions)))
             book.stats.entries_filled += 1
         pending_entries = []
 
@@ -252,15 +275,18 @@ def run_backtest(data, spy, start=None, slippage_bps=None):
         for rsi_v, t, _, _ in shortlist:
             book.decisions.append((date, t, round(rsi_v, 6)))
 
-        slots = P["max_positions"] - len(book.positions) - len(pending_entries)
-        if slots <= 0:
-            book.stats.blocked_slots += len(shortlist)
-            continue
-
-        for _, t, px, atr_v in shortlist[:min(slots, P["max_entries_per_day"])]:
-            stop_dist = P["stop_atr_mult"] * atr_v
+        slots = max(P["max_positions"] - len(book.positions), 0)
+        for i, (_, t, px, atr_at_signal) in enumerate(shortlist):
+            if i >= slots:
+                book.stats.blocked_slots += 1
+                continue
+            if i >= P["max_entries_per_day"]:
+                book.stats.blocked_daily_cap += 1
+                continue
+            stop_dist = P["stop_atr_mult"] * atr_at_signal
             if stop_dist <= 0:
                 continue
+            # Signal-time pre-check at the close; re-validated at the open.
             notional = min((P["risk_per_trade"] * equity) / stop_dist * px,
                            P["max_position_pct"] * equity)
             if notional < 1.0:
@@ -269,7 +295,7 @@ def run_backtest(data, spy, start=None, slippage_bps=None):
                 book.stats.blocked_cash += 1
                 continue
             book.stats.entries_attempted += 1
-            pending_entries.append((t, notional, stop_dist))
+            pending_entries.append((t, stop_dist))
 
     last = dates[-1]
     for t, pos in list(book.positions.items()):
@@ -328,7 +354,10 @@ def report(book, spy):
     print(f"    entries attempted          {s.entries_attempted}")
     print(f"    entries filled             {s.entries_filled}")
     print(f"    blocked: no slot           {s.blocked_slots}")
+    print(f"    blocked: daily entry cap   {s.blocked_daily_cap}")
     print(f"    blocked: cash floor        {s.blocked_cash}")
+    print(f"    blocked: re-check at open  {s.blocked_at_open}")
+    print(f"    expired: no next bar       {s.expired_no_bar}")
     print(f"    exits deferred (no bar)    {s.exits_deferred}")
     print("\n  TRADES")
     print(f"    closed                     {m['n']}")
@@ -422,7 +451,24 @@ def self_test():
     assert ta == tb, "pre-cutoff entries differ under future corruption"
     print(f"    {len(ta)} pre-cutoff entries identical ..... PASS")
 
-    print("\n[3] Random-walk sanity")
+    ea = pd.Series(dict((d, e) for d, e in base.equity_curve if d < cutoff))
+    eb = pd.Series(dict((d, e) for d, e in alt.equity_curve if d < cutoff))
+    pd.testing.assert_series_equal(ea, eb)
+    print(f"    {len(ea)} pre-cutoff equity points identical PASS")
+
+    print("\n[3] Sizing and risk limits at the fill")
+    eps = 1e-9
+    for d, t, open_eq, notional, risk_at_stop, cash_after, npos in base.entries:
+        assert risk_at_stop <= P["risk_per_trade"] * open_eq + eps, \
+            f"{d} {t}: stop risk {risk_at_stop:.4f} > 1% of {open_eq:.2f}"
+        assert notional <= P["max_position_pct"] * open_eq + eps, \
+            f"{d} {t}: notional over position cap"
+        assert cash_after >= P["min_cash_pct"] * open_eq - eps, \
+            f"{d} {t}: cash floor breached"
+        assert npos <= P["max_positions"], f"{d} {t}: too many positions"
+    print(f"    {len(base.entries)} fills within risk/cap/cash/slot ... PASS")
+
+    print("\n[4] Random-walk sanity")
     m = metrics(base, spy)
     print(f"    trades={m['n']} sharpe={m['sharpe']:.2f} pf={m['pf']:.2f}")
     print("    (near-zero edge on random data is correct)")
