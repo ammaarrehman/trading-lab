@@ -45,6 +45,10 @@ Expect far fewer trades, so the "< 100 trades = inconclusive" rule may bite.
 Connors' published work found stops hurt RSI(2) returns. Only 89 of our 1,225
 exits were stops, so the effect is probably small. Larger tail risk. Low priority.
 
+### v3-crypto-trend — DONE, rejected (2026-09-21)
+See `docs/preregistration-crypto.md` and `docs/results/crypto-trend-2026-09-21.txt`.
+BTC: filter did not beat buy-and-hold. ETH: Partial. Overall: Reject.
+
 ### v3-momentum — monthly dual-momentum ETF rotation
 Different strategy, not a tweak: roughly 12 trades a year instead of ~100, so
 slippage becomes nearly irrelevant, and it fits "hands-off" far better. Would need

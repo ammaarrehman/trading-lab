@@ -5,7 +5,7 @@ I set the pass/fail rules before looking at any data, built a backtest designed 
 catch its own bugs, and ran it. **The answer was no, so the project stopped
 before any money traded.** That was the intended outcome if the strategy failed.
 
-> Status: **Concluded — strategy rejected.** No live trading code exists in this repo.
+> Status: **Concluded — two pre-registered strategies tested, both rejected.** No live trading code exists in this repo.
 
 ## Background
 
@@ -105,6 +105,35 @@ wasn't frequency. Per the pre-registered rules, the project stopped here.
 (Data note: Yahoo Finance's adjusted prices shift slightly between downloads, so
 reruns vary by about half a percentage point of total return. The verdict doesn't change.)
 
+## Follow-up: crypto trend filter (also rejected)
+
+Crypto was the obvious next idea, but Robinhood's crypto costs are higher
+(its fee schedule shows about 0.95% of each trade collected via the spread). So
+the only reasonable crypto candidate trades rarely: **hold the coin above its
+200-day average, cash below**, with 1% cost per trade.
+
+This time the rules and pass/fail criteria were
+[committed to GitHub before any crypto data was loaded](docs/preregistration-crypto.md),
+and the engine was committed before its first real run. The commit history
+shows the order.
+
+| BTC, Apr 2015 – Sep 2026, 1%/side | Trend filter | Buy & hold |
+|---|---|---|
+| Annual return | 52.1% | 65.3% |
+| Sharpe | 1.06 | 1.10 |
+| Max drawdown | −71.6% | −83.4% |
+| Round trips | 37 | — |
+
+**Verdict: rejected** ([full output](docs/results/crypto-trend-2026-09-21.txt)).
+On Bitcoin the filter didn't beat simply holding. It fell short on Sharpe, didn't
+reduce the drawdown enough (the bar was ≤ 60% of holding's), failed at 2% costs,
+and only 1 of 3 neighboring averages agreed. On Ethereum it did better
+(Sharpe 0.84 vs 0.64) but still missed the drawdown bar.
+
+The 150-day average happened to beat holding on Bitcoin. Switching to it now
+would be exactly the after-the-fact tuning this project exists to avoid, so it
+stays a footnote.
+
 ## Safety design
 
 The account holds real money, so the setup assumed any AI involved could make mistakes:
@@ -119,6 +148,7 @@ The account holds real money, so the setup assumed any AI involved could make mi
 
 ## What I took away
 
+- **Writing the pass/fail rules first is what makes a result believable.** Without them, the 150-day crypto average or a 5bp cost assumption would have been easy to reach for.
 - **Finding a dead strategy cheaply is a success.** This cost $0 in trading losses and caught the failure before any automation was built.
 - **Costs dominate short-horizon strategies.** Going from 5bp to 25bp slippage turned +53% into −41%.
 - **Cross-checking two models found bugs that each model missed on its own**, but the lookahead and invariant tests are what made the engine trustworthy.
@@ -136,7 +166,8 @@ pip install matplotlib && python3 make_charts.py   # README charts
 
 ## Layout
 
-- `backtest.py` — engine, self-tests, reporting
+- `backtest.py` — stock mean-reversion engine, self-tests, reporting
+- `crypto_trend.py` — crypto trend-filter test, self-tests
 - `make_charts.py` — renders the README charts
 - `artifacts/` — raw Robinhood MCP schema dump (source of truth), checksum, capability notes
 - `docs/results/` — backtest outputs
