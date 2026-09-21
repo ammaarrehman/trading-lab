@@ -1,0 +1,60 @@
+
+1 Failed download:
+['LIN']: OperationalError('database is locked')
+Downloading 51 symbols from 2013-11-27 (400d warm-up before 2015-01-01)...
+Loaded 49 tickers.
+
+
+==================================================================
+  SIGNAL FAST-PASS — exploratory rejection screen, NOT V1
+  2015-01-02 to 2026-09-18  (11.7y)
+==================================================================
+  FUNNEL
+    days with candidates       1635
+    raw candidates             6276
+    shortlisted (LLM would see)   4618
+    entries attempted          1234
+    entries filled             1218
+    blocked: no slot           3279
+    blocked: daily entry cap   53
+    blocked: cash floor        52
+    blocked: re-check at open  15
+    expired: no next bar       0
+    exits deferred (no bar)    0
+
+  TRADES
+    closed                     1218
+    win rate                   60.7%
+    expectancy/trade           +0.141%
+    profit factor              1.08
+      exit target               1071
+      exit stop                 90
+      exit regime               39
+      exit time                 17
+      exit eod                  1
+
+                               STRATEGY     SPY B&H
+  total return                    16.4%      350.0%
+  CAGR                             1.3%            
+  Sharpe                           0.24        0.82
+  Sortino                          0.27            
+  max drawdown                   -13.3%      -33.7%
+  final equity             $    291.10
+==================================================================
+  BY YEAR
+    2016     -1.0%
+    2017    +12.8%
+    2018     -3.8%
+    2019     -0.1%
+    2020     -2.6%
+    2021     +7.7%
+    2022     -4.3%
+    2023     +3.4%
+    2024     +2.9%
+    2025     -1.4%
+    2026     +2.6%
+==================================================================
+  Universe is today's mega-caps chosen with knowledge of 2026.
+  No Sharpe threshold clears that. A strong result earns a
+  point-in-time test — it does not authorize capital.
+

@@ -1,0 +1,11 @@
+Downloading 51 symbols from 2013-11-27 (400d warm-up before 2015-01-01)...
+Loaded 50 tickers.
+
+    slippage   trades    return   sharpe      PF
+         5bp     1220     52.9%     0.62    1.23
+        10bp     1225     22.0%     0.31    1.10
+        25bp     1237    -41.0%    -0.68    0.76
+        50bp     1249    -81.3%    -2.18    0.40
+
+  If the edge dies by 25bp, it is not worth pursuing.
+
