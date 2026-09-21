@@ -242,8 +242,8 @@ reproduces the published results. [Rules committed first](docs/preregistration-d
 **Verdict: rejected.** The code reproduces the published edge: before 2015 the
 strategy beat SPY and avoided most of the 2008 crash. After publication, it earned
 less than half of SPY's return, and its worst drawdown was *deeper* than SPY's. The
-defensive switches came too late in the fast 2020 crash, and in 2022 the "safe" bond
-fund fell too. Every robustness check agreed.
+strategy rode the whole 2020 crash, switched to bonds at the bottom and missed the
+rebound. In 2022 it moved to bonds in June, and the "safe" bond fund fell 13% that year. Every robustness check agreed.
 
 This is the most common way published strategies die: an edge that's real in the
 research period and then fades once people know about it. Only an out-of-sample test
