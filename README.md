@@ -1,5 +1,7 @@
 # trading-lab
 
+[![self-tests](https://github.com/ammaarrehman/trading-lab/actions/workflows/self-tests.yml/badge.svg)](https://github.com/ammaarrehman/trading-lab/actions/workflows/self-tests.yml)
+
 **Does a simple mean-reversion strategy have an edge worth trading with an AI agent?**
 I set the pass/fail rules before looking at any data, built a backtest designed to
 catch its own bugs, and ran it. **The answer was no, so the project stopped
