@@ -1,28 +1,135 @@
 # trading-lab
 
-A small, deliberately cautious experiment: does a simple deterministic
-mean-reversion strategy have positive expectancy? The answer "no" is an
-acceptable outcome — the point is to find out cheaply.
+**Does a simple mean-reversion strategy have an edge worth trading with an AI agent?**
+I set the pass/fail rules before looking at any data, built a backtest designed to
+catch its own bugs, and ran it. **The answer was no, so the project stopped
+before any money traded.** That was the intended outcome if the strategy failed.
 
-This repo contains **no trading code**. Nothing here places orders.
+> Status: **Concluded — strategy rejected.** No live trading code exists in this repo.
 
-## Backtest
+## Background
 
-`backtest.py` is a **fast-pass rejection screen**, not a validation. It uses
-today's mega-cap tickers (hindsight-selected) and Yahoo Finance data, so it
-can show a strategy is bad but cannot show one is good.
+In 2026 Robinhood released an MCP server that lets AI agents (like Claude) read
+market data and place orders in a dedicated "Agentic" brokerage account. I opened
+one with $250 to answer two questions, in order:
+
+1. Does a deterministic, rules-based strategy have positive expectancy?
+2. Only if yes: does an LLM filtering its trade candidates improve it?
+
+The second question never came up, because the first answer was no.
+
+## Approach
+
+### 1. Probe the platform before designing anything
+I dumped the raw MCP `tools/list` schema (`artifacts/mcp-tools-list.json`,
+checksummed in `SHA256SUMS`) and wrote down what it actually supports,
+instead of trusting any model's description of it. Findings are in
+[`artifacts/CAPABILITIES.md`](artifacts/CAPABILITIES.md). They include:
+
+- `place_equity_order` supports a `ref_id` idempotency key, which makes crash-safe order retry simple
+- Fractional shares are **market-order only**, which rules out limit-order entries at a $250 account size
+- Stop orders are regular-hours only, so they give no protection against overnight gaps
+- The account's settings don't limit which tools the MCP exposes. The only restriction is client-side tool permissions
+
+### 2. Freeze the strategy and the decision rules first
+Long-only short-horizon mean reversion on large caps:
+
+| | Rule |
+|---|---|
+| Regime | SPY > 200-day SMA and ticker > 200-day SMA |
+| Entry | RSI(2) < 10, close < 5-day SMA, ATR14/close < 6% |
+| Exit | close > 5-day SMA, stop at entry − 2.5×ATR, 10-day time stop, or regime break |
+| Sizing | 1% account risk per trade, max 20% per position, max 3 positions, ≥40% cash |
+
+The go/no-go rules were written down **before any results existed**. For example:
+*"If the edge disappears at 25bp slippage, stop."* The parameters are frozen in
+code. Proposed changes go to [`docs/proposals.md`](docs/proposals.md) and are never applied in place.
+
+### 3. Make the backtest prove it isn't cheating
+[`backtest.py`](backtest.py) includes an offline self-test:
+
+- **Lookahead detector:** it multiplies every price after a cutoff date by 1,000,000
+  and checks that every decision, entry and equity value *before* the cutoff is
+  identical. If future data leaked into past decisions, this fails.
+- **Risk invariants:** every simulated fill is checked against the 1% risk, 20% position cap,
+  40% cash floor and 3-position limits.
+- **RSI correctness** and a random-walk sanity check.
+
+Two AI models (Claude and ChatGPT) reviewed the engine against each other, which
+found about a dozen issues before the real run. Examples: indicators with no warm-up
+data, position size computed from the previous close instead of the actual fill,
+and a NaN RSI that silently passed as a valid entry signal.
+
+The simulated entries are dollar-amount market orders at the next open, matching
+Robinhood's fractional-share rules.
+
+## Result
+
+50 large-cap stocks, Jan 2015 – Sep 2026, $250 start
+([full output](docs/results/fastpass-2026-09-20.txt)):
+
+| | Strategy | SPY buy & hold |
+|---|---|---|
+| Trades | 1,218 | — |
+| Win rate | 60.7% | — |
+| Profit factor | 1.08 | — |
+| Annual return | 1.3% | ~13.7% |
+| Sharpe | 0.24 | 0.82 |
+| Max drawdown | −13.3% | −33.7% |
+
+Sensitivity to execution cost ([sweep](docs/results/slippage-2026-09-20.txt)):
+
+| Slippage per side | Return | Sharpe | Profit factor |
+|---|---|---|---|
+| 5 bp | +52.9% | 0.62 | 1.23 |
+| 10 bp | +22.0% | 0.31 | 1.10 |
+| **25 bp** | **−41.0%** | **−0.68** | **0.76** |
+| 50 bp | −81.3% | −2.18 | 0.40 |
+
+**Verdict: rejected.** The edge disappears at realistic trading costs, and the Sharpe
+is weak even on a universe that flatters it. The universe was today's mega-caps,
+chosen with hindsight, which inflates results, and the strategy still failed.
+The signal fired often enough (6,276 candidates on 1,635 days), so the problem
+wasn't frequency. Per the pre-registered rules, the project stopped here.
+
+(One data note: a Yahoo Finance download failed for one ticker, LIN, in the main
+run but not in the sweep. That's why the 10bp numbers differ slightly between the
+two tables. The verdict holds either way.)
+
+## Safety design
+
+The account holds real money, so the setup assumed any AI involved could make mistakes:
+
+- The AI assistant was **never given order access**. Order, cancel and exercise tools
+  are denied at the client, and all authenticated Robinhood probes were run by me, not the model.
+- Strategy parameters could not change after results were seen.
+- The raw platform schema was treated as the source of truth over any model's claims.
+- The planned architecture (never built) kept the only order credential in a separate
+  deterministic process. The LLM could only accept, reject or rank candidates that the
+  rules had already produced.
+
+## What I took away
+
+- **Finding a dead strategy cheaply is a success.** This cost $0 in trading losses and caught the failure before any automation was built.
+- **Costs dominate short-horizon strategies.** Going from 5bp to 25bp slippage turned +53% into −41%.
+- **Cross-checking two models found bugs that each model missed on its own**, but the lookahead and invariant tests are what made the engine trustworthy.
+
+## Run it
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install pandas numpy yfinance
-python3 backtest.py --self-test     # offline; RSI, lookahead, random-walk checks
+python3 backtest.py --self-test        # offline, seconds
+python3 backtest.py                    # downloads data, full run
+python3 backtest.py --slippage-sweep
 ```
-
-Strategy parameters (`P` in `backtest.py`) are frozen. Proposed changes go in
-`docs/proposals.md` and are never applied in place.
 
 ## Layout
 
-- `artifacts/` — raw Robinhood MCP capability probe (source of truth) and summary
+- `backtest.py` — engine, self-tests, reporting
+- `artifacts/` — raw Robinhood MCP schema dump (source of truth), checksum, capability notes
 - `docs/results/` — backtest outputs
-- `docs/proposals.md` — parameter change ideas, not applied
+- `docs/proposals.md` — parameter change ideas, never applied in place
+- `CLAUDE.md` — the working rules given to the AI coding assistant
+
+Not investment advice. This is an experiment, and its conclusion is negative.
