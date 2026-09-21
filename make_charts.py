@@ -4,9 +4,11 @@
     python3 make_charts.py            # stock charts, from a fresh backtest run
     python3 make_charts.py --kalshi   # Kalshi chart, from data/kalshi/ cache
     python3 make_charts.py --crypto   # BTC trend filter vs holding
+    python3 make_charts.py --momentum # dual momentum before/after publication
 """
 import argparse
 import matplotlib
+import matplotlib.ticker
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
@@ -128,11 +130,48 @@ def crypto_main():
     print("crypto charts written to docs/img/")
 
 
+def momentum_main():
+    import dual_momentum as dm
+    import pandas as pd
+    opens, closes = dm.fetch()
+    eq, bench, _ = dm.simulate(opens, closes, "2004-01-01", "2026-08-31",
+                               dm.P["lookback"], dm.P["cost_bps"])
+    pub = pd.Timestamp("2015-01-01")
+    for name, th in THEMES.items():
+        fig, ax = plt.subplots(figsize=(9, 4.2), facecolor=th["bg"])
+        style(ax, th)
+        ax.set_yscale("log")
+        ax.axvline(pub, color=th["ink2"], linewidth=1, linestyle=(0, (4, 3)))
+        ax.annotate("book published →\nout-of-sample test starts", (pub, 2400),
+                    xytext=(-6, 0), textcoords="offset points", ha="right",
+                    va="center", color=th["ink2"], fontsize=9.5)
+        for s_, c, label in ((bench, th["bench"], "SPY buy & hold"),
+                             (eq, th["series"], "Dual momentum")):
+            v = s_ * 250
+            ax.plot(v.index, v.values, color=c, linewidth=2)
+            ax.annotate(f"{label}  ${v.iloc[-1]:,.0f}", (v.index[-1], v.iloc[-1]),
+                        xytext=(8, 0), textcoords="offset points", va="center",
+                        color=th["ink"], fontsize=10)
+        ax.set_yticks([250, 500, 1000, 2000])
+        ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+        ax.yaxis.set_minor_locator(matplotlib.ticker.NullLocator())
+        ax.set_title("$250 in dual momentum vs SPY, 2004–2026 (log scale)",
+                     loc="left", color=th["ink"], fontsize=13, fontweight="bold",
+                     pad=12)
+        fig.subplots_adjust(left=0.1, right=0.74, top=0.86, bottom=0.1)
+        fig.savefig(f"docs/img/momentum-{name}.png", dpi=160, facecolor=th["bg"])
+        plt.close(fig)
+    print("momentum charts written to docs/img/")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--kalshi", action="store_true")
     ap.add_argument("--crypto", action="store_true")
+    ap.add_argument("--momentum", action="store_true")
     a = ap.parse_args()
+    if a.momentum:
+        return momentum_main()
     if a.kalshi:
         return kalshi_main()
     if a.crypto:

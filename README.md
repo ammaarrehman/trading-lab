@@ -7,15 +7,16 @@ I set the pass/fail rules before looking at any data, built a backtest designed 
 catch its own bugs, and ran it. **The answer was no, so the project stopped
 before any money traded.** That was the intended outcome if the strategy failed.
 
-> Status: **Concluded — three experiments, every strategy rejected, $0 lost.** No live trading code exists in this repo.
+> Status: **Concluded — four experiments, every strategy rejected, $0 lost.** No live trading code exists in this repo.
 
 | Experiment | What was tested | Result |
 |---|---|---|
 | [Stock mean reversion](#experiment-1-stock-mean-reversion-rejected) | RSI(2) dip-buying on 50 large caps, 2015–2026 | **Rejected** — edge gone by 0.25% cost per trade |
 | [Crypto trend filter](#experiment-2-crypto-trend-filter-rejected) | BTC/ETH above 200-day average, 2015–2026 | **Rejected** — didn't beat just holding Bitcoin |
 | [Kalshi 15-minute markets](#experiment-3-kalshi-15-minute-bitcoin-markets-all-rejected) | 3 popular bot strategies, 8,623 real markets | **Rejected** — all three lose money after fees |
+| [Monthly dual momentum](#experiment-4-monthly-dual-momentum-rejected) | A published ETF strategy, tested after its publication date | **Rejected** — worked before the book came out, lagged SPY after |
 
-Rules for the second and third experiments were committed to git **before** any data was downloaded.
+Every experiment's pass/fail rules were in git **before** its results existed.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/method-dark.svg">
@@ -30,9 +31,10 @@ Git records when each file was committed, so the order is visible in the history
 |---|---|---|---|
 | Stock mean reversion | [`4fee93e`](https://github.com/ammaarrehman/trading-lab/commit/4fee93ec367250f9b8471a3c2c2d31dc4df772ec) Sep 20, 22:40 (decision table in `CLAUDE.md`) | [`f907d18`](https://github.com/ammaarrehman/trading-lab/commit/f907d1862a48a6fc3d58042ac7e8abe380da777d) 22:41 | [`0a9afb7`](https://github.com/ammaarrehman/trading-lab/commit/0a9afb76ce6dc92cca41a5d70bfbec0cb5c890a0) 22:48 |
 | Crypto trend filter | [`ddb0b41`](https://github.com/ammaarrehman/trading-lab/commit/ddb0b417e42154f80cb6434d90e5ee1fa9f33f89) 00:44 | [`fbc8894`](https://github.com/ammaarrehman/trading-lab/commit/fbc88943fcf7543766dbce2f715856d81f529b89) 00:45 | [`b9651a6`](https://github.com/ammaarrehman/trading-lab/commit/b9651a682fca907b567da6cfebd22c4b76235c4b) 00:45 |
+| Dual momentum | [`03613d7`](https://github.com/ammaarrehman/trading-lab/commit/03613d7340073008bdf18d5505b138214765763c) 03:16 | [`f2874d2`](https://github.com/ammaarrehman/trading-lab/commit/f2874d2d02764e8d9f911424c17aafc079a9f244) 03:17 | [`5b86549`](https://github.com/ammaarrehman/trading-lab/commit/5b8654913826659a0446efed18403f67e69884ef) 03:18 |
 | Kalshi 15-minute | [`df46bc9`](https://github.com/ammaarrehman/trading-lab/commit/df46bc97acf895a0664d2e42e35d1b76aa6a2a4e) 01:13 | [`fcb192a`](https://github.com/ammaarrehman/trading-lab/commit/fcb192a43be148d893e02930546cde1099241d7c) 01:14 | [`f476564`](https://github.com/ammaarrehman/trading-lab/commit/f47656460d937654d8538fe2b50e3def3283eae0) 01:52 |
 
-Times are US Eastern; experiments 2 and 3 ran on Sep 21, 2026. Between the Kalshi
+Times are US Eastern; experiments 2–4 ran on Sep 21, 2026. Between the Kalshi
 engine and its results, two commits changed only the downloader ([`29ef0cf`](https://github.com/ammaarrehman/trading-lab/commit/29ef0cf90ddaae4a8a1402f89da10c438014c8bd),
 [`7281b2d`](https://github.com/ammaarrehman/trading-lab/commit/7281b2db4862652c7d2a0423f1f938d65b8236d2)); no strategy or rule
 changed. For experiment 1, the rules were settled in earlier planning sessions and
@@ -211,6 +213,42 @@ Pre-registration also caught a data trap. Kalshi serves markets older than about
 months from a separate archive. A naive download would have silently tested only
 the recent half of the window.
 
+## Experiment 4: monthly dual momentum (rejected)
+
+Every earlier strategy died on trading costs, so the last candidate trades about once a
+month. Rather than invent rules, I tested a **published** strategy exactly as written:
+Gary Antonacci's *Global Equities Momentum* (from the 2014 book *Dual Momentum Investing*).
+At each month's end, if US stocks' 12-month return beats short-term Treasuries, hold
+whichever of US (SPY) or international (EFA) stocks is stronger; otherwise hold bonds (AGG).
+
+Copying published rules leaves nothing to tune. It also means **2015–2026 is genuine
+out-of-sample data**: it all comes after the book. 2004–2014 checks that the code
+reproduces the published results. [Rules committed first](docs/preregistration-dual-momentum.md) ·
+[full output](docs/results/dual-momentum-2026-09-21.txt)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/momentum-dark.png">
+  <img alt="Log-scale chart 2004-2026: dual momentum leads SPY until the 2014 publication date, then falls behind; $250 ends at about $1,466 versus $2,572 for SPY" src="docs/img/momentum-light.png">
+</picture>
+
+| | 2004–2014 (book's era) | | 2015–2026 (after publication) | |
+|---|---|---|---|---|
+| | **Dual momentum** | SPY | **Dual momentum** | SPY |
+| Annual return | **11.1%** | 7.9% | 5.4% | **13.7%** |
+| Sharpe | **0.81** | 0.49 | 0.42 | **0.85** |
+| Max drawdown | **−22.8%** | −55.4% | −38.1% | **−32.0%** |
+| Switches | 13 | — | 24 | — |
+
+**Verdict: rejected.** The code reproduces the published edge: before 2015 the
+strategy beat SPY and avoided most of the 2008 crash. After publication, it earned
+less than half of SPY's return, and its worst drawdown was *deeper* than SPY's. The
+defensive switches came too late in the fast 2020 crash, and in 2022 the "safe" bond
+fund fell too. Every robustness check agreed.
+
+This is the most common way published strategies die: an edge that's real in the
+research period and then fades once people know about it. Only an out-of-sample test
+shows that.
+
 ## Safety design
 
 The account holds real money, so the setup assumed any AI involved could make mistakes:
@@ -234,6 +272,7 @@ The account holds real money, so the setup assumed any AI involved could make mi
 - **Writing the pass/fail rules first is what makes a result believable.** Without them, the 150-day crypto average or a 5bp cost assumption would have been easy to reach for.
 - **Finding a dead strategy cheaply is a success.** This cost $0 in trading losses and caught the failure before any automation was built.
 - **Costs dominate short-horizon strategies.** Going from 5bp to 25bp slippage turned +53% into −41%, and on Kalshi, fees turned roughly break-even into a steady loss.
+- **A published edge isn't a current edge.** Dual momentum reproduced its book-era results, then lagged the market for 11 years after publication.
 - **A 92% win rate can still lose money.** What matters is how much you win compared with how much you lose.
 - **Guardrails need testing too.** A block list that looked right didn't match the real tool names.
 - **Cross-checking two models found bugs that each model missed on its own**, but the lookahead and invariant tests are what made the engine trustworthy.
@@ -250,8 +289,10 @@ python3 backtest.py --slippage-sweep
 python3 crypto_trend.py --self-test && python3 crypto_trend.py
 python3 kalshi15m.py --self-test
 python3 kalshi15m.py --fetch && python3 kalshi15m.py   # ~30 min download
+python3 dual_momentum.py --self-test && python3 dual_momentum.py
 
-python3 make_charts.py && python3 make_charts.py --crypto && python3 make_charts.py --kalshi
+python3 make_charts.py && python3 make_charts.py --crypto \
+  && python3 make_charts.py --kalshi && python3 make_charts.py --momentum
 ```
 
 ## Layout
@@ -259,6 +300,7 @@ python3 make_charts.py && python3 make_charts.py --crypto && python3 make_charts
 - `backtest.py` — stock mean-reversion engine, self-tests, reporting
 - `crypto_trend.py` — crypto trend-filter test, self-tests
 - `kalshi15m.py` — Kalshi 15-minute markets test: downloader, strategies, self-tests
+- `dual_momentum.py` — monthly dual momentum test, self-tests
 - `make_charts.py` — renders the README charts
 - `artifacts/` — raw Robinhood MCP schema dump (source of truth), checksum, capability notes
 - `docs/preregistration-*.md` — rules written before each follow-up test

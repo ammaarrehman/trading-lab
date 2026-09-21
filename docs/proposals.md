@@ -54,7 +54,11 @@ See `docs/preregistration-kalshi15m.md` and `docs/results/kalshi15m-2026-09-21.t
 No gross edge before fees either. Maker (limit-order) strategies remain untested,
 because fills can't be modeled from candlesticks.
 
-### v3-momentum — monthly dual-momentum ETF rotation
+### v5-dual-momentum — DONE, rejected (2026-09-21)
+Ran as the published Antonacci GEM rules. See `docs/preregistration-dual-momentum.md`.
+Reproduced the book-era edge (2004–2014); failed after publication (2015–2026).
+
+### v3-momentum — monthly dual-momentum ETF rotation (superseded by v5)
 Different strategy, not a tweak: roughly 12 trades a year instead of ~100, so
 slippage becomes nearly irrelevant, and it fits "hands-off" far better. Would need
 its own engine and pass/fail rules.
