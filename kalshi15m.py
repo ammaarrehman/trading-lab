@@ -254,17 +254,25 @@ def fetch():
         path = (f"/historical/markets/{m['ticker']}/candlesticks"
                 if m.get("historical") else
                 f"/series/{SERIES}/markets/{m['ticker']}/candlesticks")
-        d = get(path, {"start_ts": ts(m["open_time"]),
-                       "end_ts": ts(m["close_time"]), "period_interval": 1})
+        try:
+            d = get(path, {"start_ts": ts(m["open_time"]),
+                           "end_ts": ts(m["close_time"]), "period_interval": 1})
+        except SystemExit:
+            return m["ticker"]          # retried out; rerun --fetch to resume
         (candles / f"{m['ticker']}.json").write_text(
             json.dumps(d.get("candlesticks", [])))
 
-    # 6 workers stays well under Kalshi's public read rate limit
+    # 4 workers stays well under Kalshi's public read rate limit
     from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(max_workers=6) as pool:
-        for i, _ in enumerate(pool.map(one, todo)):
+    failed = []
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for i, bad in enumerate(pool.map(one, todo)):
+            if bad:
+                failed.append(bad)
             if i % 500 == 0:
                 print(f"  {i}/{len(todo)}")
+    if failed:
+        print(f"{len(failed)} markets failed; rerun --fetch to retry them")
     print("fetch complete")
 
 
