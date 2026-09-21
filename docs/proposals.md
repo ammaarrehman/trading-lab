@@ -49,6 +49,11 @@ exits were stops, so the effect is probably small. Larger tail risk. Low priorit
 See `docs/preregistration-crypto.md` and `docs/results/crypto-trend-2026-09-21.txt`.
 BTC: filter did not beat buy-and-hold. ETH: Partial. Overall: Reject.
 
+### v4-kalshi15m — DONE, all three rejected (2026-09-21)
+See `docs/preregistration-kalshi15m.md` and `docs/results/kalshi15m-2026-09-21.txt`.
+No gross edge before fees either. Maker (limit-order) strategies remain untested,
+because fills can't be modeled from candlesticks.
+
 ### v3-momentum — monthly dual-momentum ETF rotation
 Different strategy, not a tweak: roughly 12 trades a year instead of ~100, so
 slippage becomes nearly irrelevant, and it fits "hands-off" far better. Would need

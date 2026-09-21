@@ -5,7 +5,15 @@ I set the pass/fail rules before looking at any data, built a backtest designed 
 catch its own bugs, and ran it. **The answer was no, so the project stopped
 before any money traded.** That was the intended outcome if the strategy failed.
 
-> Status: **Concluded — two pre-registered strategies tested, both rejected.** No live trading code exists in this repo.
+> Status: **Concluded — three experiments, every strategy rejected, $0 lost.** No live trading code exists in this repo.
+
+| Experiment | What was tested | Result |
+|---|---|---|
+| [Stock mean reversion](#result) | RSI(2) dip-buying on 50 large caps, 2015–2026 | **Rejected** — edge gone by 0.25% cost per trade |
+| [Crypto trend filter](#follow-up-crypto-trend-filter-also-rejected) | BTC/ETH above 200-day average, 2015–2026 | **Rejected** — didn't beat just holding Bitcoin |
+| [Kalshi 15-minute markets](#follow-up-kalshi-15-minute-bitcoin-markets-all-rejected) | 3 popular bot strategies, 8,623 real markets | **Rejected** — all three lose money after fees |
+
+Rules for the second and third experiments were committed to git **before** any data was downloaded.
 
 ## Background
 
@@ -134,6 +142,47 @@ The 150-day average happened to beat holding on Bitcoin. Switching to it now
 would be exactly the after-the-fact tuning this project exists to avoid, so it
 stays a footnote.
 
+## Follow-up: Kalshi 15-minute Bitcoin markets (all rejected)
+
+Every 15 minutes, Kalshi opens a contract that pays $1 if Bitcoin ends the window
+higher than it started. Online, AI "bots" trading these markets are popular, so I
+tested the three strategies people most often describe, using **real minute-by-minute
+Kalshi quotes for all 8,623 markets from Jun 22 to Sep 20, 2026**. Kalshi's public
+API provides these read-only, with no account needed. Each trade buys at the ask,
+sells at the bid, and pays Kalshi's taker fee.
+
+[Rules committed before downloading any data](docs/preregistration-kalshi15m.md) ·
+[full output](docs/results/kalshi15m-2026-09-21.txt)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/kalshi-dark.png">
+  <img alt="Profit per contract after fees: buy the leader -0.92 cents (82% win rate), late snipe -2.19 cents (92% win rate), buy cheap and sell up 15 cents -4.53 cents (32% win rate)" src="docs/img/kalshi-light.png">
+</picture>
+
+| Strategy | Trades | Won | Before fees | After fees | Verdict |
+|---|---|---|---|---|---|
+| **Buy the leader** (minute 10, hold) | 8,315 | 82% | −0.03¢ | −0.92¢ | Rejected |
+| **Late snipe** (buy 90–97¢ at minute 13) | 1,485 | 92% | −1.80¢ | −2.19¢ | Rejected |
+| **Buy cheap, sell +15¢** (≤30¢ at minute 5) | 3,934 | 32% | −2.96¢ | −4.53¢ | Rejected |
+
+What the data says:
+- **A high win rate isn't a profit.** The late snipe won 92% of the time and still
+  lost money. Paying 93¢ to win 7¢ means a single loss erases about 13 wins.
+- **Prices were already fair.** Even before fees, none of the three strategies had
+  an edge, so the market had priced in what these rules look at.
+- **This matches an independent measurement.** A separate team measured
+  buy-the-leader on 6,298 Kalshi windows and found a gross edge of about +0.67¢
+  against a ~1.55¢ fee, roughly −0.9¢ net ([source](https://www.botforkalshi.com/blog/kalshi-bitcoin-bot)).
+  This test got −0.92¢.
+- **Buying both sides for under $1** (the "arbitrage" often shown) can't happen on
+  one Kalshi order book: YES ask + NO ask = $1 + the spread. The profitable
+  version spans two platforms and needs sub-second speed. Polymarket has since added
+  fees of about 3% on 15-minute markets aimed at those bots.
+
+Pre-registration also caught a data trap. Kalshi serves markets older than about two
+months from a separate archive. A naive download would have silently tested only
+the recent half of the window.
+
 ## Safety design
 
 The account holds real money, so the setup assumed any AI involved could make mistakes:
@@ -150,27 +199,35 @@ The account holds real money, so the setup assumed any AI involved could make mi
 
 - **Writing the pass/fail rules first is what makes a result believable.** Without them, the 150-day crypto average or a 5bp cost assumption would have been easy to reach for.
 - **Finding a dead strategy cheaply is a success.** This cost $0 in trading losses and caught the failure before any automation was built.
-- **Costs dominate short-horizon strategies.** Going from 5bp to 25bp slippage turned +53% into −41%.
+- **Costs dominate short-horizon strategies.** Going from 5bp to 25bp slippage turned +53% into −41%, and on Kalshi, fees turned roughly break-even into a steady loss.
+- **A 92% win rate can still lose money.** What matters is how much you win compared with how much you lose.
 - **Cross-checking two models found bugs that each model missed on its own**, but the lookahead and invariant tests are what made the engine trustworthy.
 
 ## Run it
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install pandas numpy yfinance
+pip install -r requirements.txt
 python3 backtest.py --self-test        # offline, seconds
 python3 backtest.py                    # downloads data, full run
 python3 backtest.py --slippage-sweep
-pip install matplotlib && python3 make_charts.py   # README charts
+
+python3 crypto_trend.py --self-test && python3 crypto_trend.py
+python3 kalshi15m.py --self-test
+python3 kalshi15m.py --fetch && python3 kalshi15m.py   # ~30 min download
+
+pip install matplotlib && python3 make_charts.py && python3 make_charts.py --kalshi
 ```
 
 ## Layout
 
 - `backtest.py` — stock mean-reversion engine, self-tests, reporting
 - `crypto_trend.py` — crypto trend-filter test, self-tests
+- `kalshi15m.py` — Kalshi 15-minute markets test: downloader, strategies, self-tests
 - `make_charts.py` — renders the README charts
 - `artifacts/` — raw Robinhood MCP schema dump (source of truth), checksum, capability notes
-- `docs/results/` — backtest outputs
+- `docs/preregistration-*.md` — rules written before each follow-up test
+- `docs/results/` — test outputs
 - `docs/proposals.md` — research on what others run, and candidate next versions (not applied)
 - `CLAUDE.md` — the working rules given to the AI coding assistant
 

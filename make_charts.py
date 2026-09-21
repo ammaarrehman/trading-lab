@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Render the README charts (light + dark) from a fresh backtest run.
+"""Render the README charts (light + dark).
 
-    python3 make_charts.py      # writes docs/img/*.png
+    python3 make_charts.py            # stock charts, from a fresh backtest run
+    python3 make_charts.py --kalshi   # Kalshi chart, from data/kalshi/ cache
 """
+import argparse
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -66,7 +68,46 @@ def slippage_chart(rows, th, path):
     plt.close(fig)
 
 
+def kalshi_chart(rows, th, path):
+    """rows: [(label, win_rate, net_cents_per_trade)]"""
+    fig, ax = plt.subplots(figsize=(9, 3.8), facecolor=th["bg"])
+    style(ax, th)
+    labels = [f"{name}\n{win:.0%} of trades won" for name, win, _ in rows]
+    vals = [c for _, _, c in rows]
+    bars = ax.bar(labels, vals, width=0.5, color=th["series"])
+    ax.axhline(0, color=th["ink2"], linewidth=1)
+    for b, v in zip(bars, vals):
+        ax.annotate(f"{v:+.2f}¢", (b.get_x() + b.get_width() / 2, v),
+                    xytext=(0, -14), textcoords="offset points",
+                    ha="center", color=th["ink"], fontsize=10)
+    ax.set_ylim(min(vals) - 1.2, 0.8)
+    ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0f}¢")
+    ax.set_title("Kalshi 15-min Bitcoin: profit per $1 contract after fees",
+                 loc="left", color=th["ink"], fontsize=13, fontweight="bold",
+                 pad=12)
+    fig.subplots_adjust(left=0.08, right=0.97, top=0.85, bottom=0.2)
+    fig.savefig(path, dpi=160, facecolor=th["bg"])
+    plt.close(fig)
+
+
+def kalshi_main():
+    import kalshi15m as k
+    mk = k.load()
+    rows = []
+    for name, fn in k.STRATEGIES.items():
+        t = k.trades(mk, fn)
+        rows.append((name[3:].capitalize(), (t["pnl"] > 0).mean(),
+                     t["pnl"].mean() * 100))
+    for name, th in THEMES.items():
+        kalshi_chart(rows, th, f"docs/img/kalshi-{name}.png")
+    print("Kalshi charts written to docs/img/")
+
+
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--kalshi", action="store_true")
+    if ap.parse_args().kalshi:
+        return kalshi_main()
     tk = [t.strip() for t in bt.DEFAULT_TICKERS.split(",")]
     data, spy = bt.fetch(tk, "2015-01-01", None)
     m = bt.metrics(bt.run_backtest(data, spy, start="2015-01-01"), spy)
