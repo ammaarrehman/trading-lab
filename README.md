@@ -68,33 +68,42 @@ Robinhood's fractional-share rules.
 50 large-cap stocks, Jan 2015 – Sep 2026, $250 start
 ([full output](docs/results/fastpass-2026-09-20.txt)):
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/equity-dark.png">
+  <img alt="Equity curve: the strategy grows $250 to about $306 while SPY buy-and-hold grows it to about $1,125" src="docs/img/equity-light.png">
+</picture>
+
 | | Strategy | SPY buy & hold |
 |---|---|---|
-| Trades | 1,218 | — |
-| Win rate | 60.7% | — |
-| Profit factor | 1.08 | — |
-| Annual return | 1.3% | ~13.7% |
-| Sharpe | 0.24 | 0.82 |
-| Max drawdown | −13.3% | −33.7% |
+| Trades | 1,225 | — |
+| Win rate | 61.1% | — |
+| Profit factor | 1.10 | — |
+| Annual return | 1.7% | ~13.7% |
+| Sharpe | 0.31 | 0.82 |
+| Max drawdown | −16.5% | −33.7% |
 
 Sensitivity to execution cost ([sweep](docs/results/slippage-2026-09-20.txt)):
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/slippage-dark.png">
+  <img alt="Total return by slippage: +54% at 5bp, +23% at 10bp, -41% at 25bp, -81% at 50bp" src="docs/img/slippage-light.png">
+</picture>
+
 | Slippage per side | Return | Sharpe | Profit factor |
 |---|---|---|---|
-| 5 bp | +52.9% | 0.62 | 1.23 |
-| 10 bp | +22.0% | 0.31 | 1.10 |
-| **25 bp** | **−41.0%** | **−0.68** | **0.76** |
-| 50 bp | −81.3% | −2.18 | 0.40 |
+| 5 bp | +53.5% | 0.62 | 1.23 |
+| 10 bp | +22.5% | 0.31 | 1.10 |
+| **25 bp** | **−40.9%** | **−0.68** | **0.76** |
+| 50 bp | −81.4% | −2.18 | 0.40 |
 
 **Verdict: rejected.** The edge disappears at realistic trading costs, and the Sharpe
 is weak even on a universe that flatters it. The universe was today's mega-caps,
 chosen with hindsight, which inflates results, and the strategy still failed.
-The signal fired often enough (6,276 candidates on 1,635 days), so the problem
+The signal fired often enough (6,475 candidates on 1,650 days), so the problem
 wasn't frequency. Per the pre-registered rules, the project stopped here.
 
-(One data note: a Yahoo Finance download failed for one ticker, LIN, in the main
-run but not in the sweep. That's why the 10bp numbers differ slightly between the
-two tables. The verdict holds either way.)
+(Data note: Yahoo Finance's adjusted prices shift slightly between downloads, so
+reruns vary by about half a percentage point of total return. The verdict doesn't change.)
 
 ## Safety design
 
@@ -122,14 +131,16 @@ pip install pandas numpy yfinance
 python3 backtest.py --self-test        # offline, seconds
 python3 backtest.py                    # downloads data, full run
 python3 backtest.py --slippage-sweep
+pip install matplotlib && python3 make_charts.py   # README charts
 ```
 
 ## Layout
 
 - `backtest.py` — engine, self-tests, reporting
+- `make_charts.py` — renders the README charts
 - `artifacts/` — raw Robinhood MCP schema dump (source of truth), checksum, capability notes
 - `docs/results/` — backtest outputs
-- `docs/proposals.md` — parameter change ideas, never applied in place
+- `docs/proposals.md` — research on what others run, and candidate next versions (not applied)
 - `CLAUDE.md` — the working rules given to the AI coding assistant
 
 Not investment advice. This is an experiment, and its conclusion is negative.
