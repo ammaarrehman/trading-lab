@@ -54,6 +54,11 @@ See `docs/preregistration-kalshi15m.md` and `docs/results/kalshi15m-2026-09-21.t
 No gross edge before fees either. Maker (limit-order) strategies remain untested,
 because fills can't be modeled from candlesticks.
 
+### v6/v7/v8 — DONE, all rejected (2026-09-23)
+Copy Congress (NANC + Senate disclosures), Sell Rosh Hashanah / Buy Yom Kippur, and a
+pre-registered Kalshi model search. The Kalshi holdout (markets opening 2025-12-10 →
+2026-06-21) is still **unused** and available for a future pre-registered idea.
+
 ### v5-dual-momentum — DONE, rejected (2026-09-21)
 Ran as the published Antonacci GEM rules. See `docs/preregistration-dual-momentum.md`.
 Reproduced the book-era edge (2004–2014); failed after publication (2015–2026).
