@@ -21,3 +21,7 @@ jobs:
         run: python kalshi15m.py --self-test
       - name: Dual momentum engine
         run: python dual_momentum.py --self-test
+      - name: High Holidays engine
+        run: python high_holidays.py --self-test
+      - name: Copy-Congress engine
+        run: python copy_congress.py --self-test
