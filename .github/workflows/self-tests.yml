@@ -25,3 +25,5 @@ jobs:
         run: python high_holidays.py --self-test
       - name: Copy-Congress engine
         run: python copy_congress.py --self-test
+      - name: Kalshi model-search engine
+        run: python kalshi_model.py --self-test
