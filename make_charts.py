@@ -5,9 +5,12 @@
     python3 make_charts.py --kalshi   # Kalshi chart, from data/kalshi/ cache
     python3 make_charts.py --crypto   # BTC trend filter vs holding
     python3 make_charts.py --momentum # dual momentum before/after publication
+    python3 make_charts.py --congress # NANC vs SPY vs QQQ
+    python3 make_charts.py --holidays # Rosh Hashanah-Yom Kippur window, every year
 """
 import argparse
 import matplotlib
+import matplotlib.dates
 import matplotlib.ticker
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -16,9 +19,9 @@ import backtest as bt
 
 THEMES = {
     "light": dict(bg="#fcfcfb", ink="#0b0b0b", ink2="#52514e", grid="#e4e3df",
-                  series="#2a78d6", bench="#8a8984"),
+                  series="#2a78d6", bench="#8a8984", series2="#eb6834"),
     "dark": dict(bg="#1a1a19", ink="#ffffff", ink2="#c3c2b7", grid="#34332f",
-                 series="#3987e5", bench="#8a8984"),
+                 series="#3987e5", bench="#8a8984", series2="#d95926"),
 }
 
 
@@ -164,12 +167,81 @@ def momentum_main():
     print("momentum charts written to docs/img/")
 
 
+def congress_main():
+    import pandas as pd
+    import yfinance as yf
+    import copy_congress as cc
+    c = yf.download(["NANC", "SPY", "QQQ"], start="2023-02-01", auto_adjust=True,
+                    progress=False)["Close"].loc[cc.P["a_start"]:cc.P["a_end"]].dropna()
+    for name, th in THEMES.items():
+        fig, ax = plt.subplots(figsize=(9, 4.2), facecolor=th["bg"])
+        style(ax, th)
+        lines = (("QQQ", th["series2"], "QQQ (context)"), ("SPY", th["bench"], "SPY"),
+                 ("NANC", th["series"], "NANC (copies Congress)"))
+        ends = []
+        for tk, col, label in lines:
+            v = c[tk] / c[tk].iloc[0] * 250
+            ax.plot(v.index, v.values, color=col, linewidth=2)
+            ends.append((v.iloc[-1], col, f"{label}  ${v.iloc[-1]:,.0f}"))
+        ends.sort()
+        ys = [e[0] for e in ends]
+        for i in range(1, len(ys)):                  # keep end labels apart
+            ys[i] = max(ys[i], ys[i - 1] + 22)
+        for (y0, col, label), y in zip(ends, ys):
+            ax.annotate(label, (c.index[-1], y0),
+                        xytext=(c.index[-1] + pd.Timedelta(days=20), y),
+                        textcoords="data", va="center", color=th["ink"], fontsize=10,
+                        annotation_clip=False)
+        ax.set_xlim(c.index[0], c.index[-1])
+        ax.xaxis.set_major_locator(matplotlib.dates.YearLocator())
+        ax.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%Y"))
+        ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+        ax.set_title("$250 in the copy-Congress ETF vs the market, 2023–2026",
+                     loc="left", color=th["ink"], fontsize=13, fontweight="bold", pad=12)
+        fig.subplots_adjust(left=0.09, right=0.72, top=0.86, bottom=0.1)
+        fig.savefig(f"docs/img/congress-{name}.png", dpi=160, facecolor=th["bg"])
+        plt.close(fig)
+    print("congress charts written to docs/img/")
+
+
+def holidays_main():
+    import high_holidays as hh
+    w = hh.windows(hh.fetch())
+    for name, th in THEMES.items():
+        fig, ax = plt.subplots(figsize=(9, 3.8), facecolor=th["bg"])
+        style(ax, th)
+        ax.bar(w["year"], w["ret"] * 100, width=0.7, color=th["series"])
+        ax.axhline(0, color=th["ink2"], linewidth=1)
+        m = w["ret"].mean() * 100
+        ax.axhline(m, color=th["ink"], linewidth=1, linestyle=(0, (4, 3)))
+        worst = w.loc[w["ret"].idxmin()]
+        ax.annotate(f"{int(worst.year)} financial crisis {worst.ret*100:.1f}%",
+                    (worst.year, worst.ret * 100), xytext=(8, 0),
+                    textcoords="offset points", va="center", color=th["ink"], fontsize=10)
+        ax.annotate(f"average {m:+.2f}%", (w["year"].iloc[-1] + 1, m), xytext=(4, -9),
+                    textcoords="offset points", va="center", color=th["ink"],
+                    fontsize=10, annotation_clip=False)
+        ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
+        ax.set_title("S&P 500 from Rosh Hashanah to Yom Kippur, every year 1950–2026",
+                     loc="left", color=th["ink"], fontsize=13, fontweight="bold", pad=12)
+        fig.subplots_adjust(left=0.07, right=0.86, top=0.85, bottom=0.1)
+        fig.savefig(f"docs/img/holidays-{name}.png", dpi=160, facecolor=th["bg"])
+        plt.close(fig)
+    print("holiday charts written to docs/img/")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--kalshi", action="store_true")
     ap.add_argument("--crypto", action="store_true")
     ap.add_argument("--momentum", action="store_true")
+    ap.add_argument("--congress", action="store_true")
+    ap.add_argument("--holidays", action="store_true")
     a = ap.parse_args()
+    if a.congress:
+        return congress_main()
+    if a.holidays:
+        return holidays_main()
     if a.momentum:
         return momentum_main()
     if a.kalshi:
