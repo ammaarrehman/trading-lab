@@ -7,6 +7,7 @@
     python3 make_charts.py --momentum # dual momentum before/after publication
     python3 make_charts.py --congress # NANC vs SPY vs QQQ
     python3 make_charts.py --holidays # Rosh Hashanah-Yom Kippur window, every year
+    python3 make_charts.py --overnight # overnight returns before and after costs
 """
 import argparse
 import matplotlib
@@ -230,6 +231,33 @@ def holidays_main():
     print("holiday charts written to docs/img/")
 
 
+def overnight_main():
+    import overnight as ov
+    spy = ov.fetch()["SPY"].loc[:ov.P["end"]]
+    series = (("Buy and hold", ov.hold_equity(spy, ov.P["cost_bps"]), "bench"),
+              ("Overnight, before costs", ov.overnight_equity(spy, 0), "series"),
+              ("Overnight, after 2bp per trade", ov.overnight_equity(spy, ov.P["cost_bps"]), "series2"))
+    for name, th in THEMES.items():
+        fig, ax = plt.subplots(figsize=(9, 4.2), facecolor=th["bg"])
+        style(ax, th)
+        ax.set_yscale("log")
+        for label, eq, key in series:
+            v = eq * 250
+            ax.plot(v.index, v.values, color=th[key], linewidth=2)
+            ax.annotate(f"{label}  ${v.iloc[-1]:,.0f}", (v.index[-1], v.iloc[-1]),
+                        xytext=(8, 0), textcoords="offset points", va="center",
+                        color=th["ink"], fontsize=10)
+        ax.set_yticks([100, 250, 1000, 5000])
+        ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+        ax.yaxis.set_minor_locator(matplotlib.ticker.NullLocator())
+        ax.set_title("$250 in SPY, 1993–2026: the overnight effect is real, but costs eat it",
+                     loc="left", color=th["ink"], fontsize=12.5, fontweight="bold", pad=12)
+        fig.subplots_adjust(left=0.08, right=0.68, top=0.86, bottom=0.1)
+        fig.savefig(f"docs/img/overnight-{name}.png", dpi=160, facecolor=th["bg"])
+        plt.close(fig)
+    print("overnight charts written to docs/img/")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--kalshi", action="store_true")
@@ -237,7 +265,10 @@ def main():
     ap.add_argument("--momentum", action="store_true")
     ap.add_argument("--congress", action="store_true")
     ap.add_argument("--holidays", action="store_true")
+    ap.add_argument("--overnight", action="store_true")
     a = ap.parse_args()
+    if a.overnight:
+        return overnight_main()
     if a.congress:
         return congress_main()
     if a.holidays:

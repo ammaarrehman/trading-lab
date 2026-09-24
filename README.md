@@ -8,7 +8,7 @@ before looking at any data, built a backtest designed to catch its own bugs, and
 once. **Nothing passed, so no money ever traded.** That's the intended outcome when the
 strategies don't hold up.
 
-> Status: **Seven experiments, every strategy rejected, $0 lost.** No live trading code exists in this repo.
+> Status: **Eight experiments, every strategy rejected, $0 lost.** No live trading code exists in this repo.
 
 | Experiment | What was tested | Result |
 |---|---|---|
@@ -19,6 +19,7 @@ strategies don't hold up.
 | [Copy-trading Congress](#experiment-5-copy-trading-congress-rejected) | The NANC "copy Congress" ETF, plus 2,190 Senate purchases copied at disclosure | **Rejected** — no reliable edge over SPY, and the ETF trailed QQQ |
 | ["Sell Rosh Hashanah, buy Yom Kippur"](#experiment-6-sell-rosh-hashanah-buy-yom-kippur-rejected) | The old Wall Street saying, S&P 500 1950–2026 | **Rejected** — not significant; the whole effect is one year (2008) |
 | [A Kalshi 15-minute model](#experiment-7-searching-for-a-kalshi-15-minute-model-rejected) | Pre-registered search over 105 "fair value" model settings | **Rejected** — none worked even in-sample; Kalshi's own price was more accurate |
+| [Buy the close, sell the open](#experiment-8-buy-the-close-sell-the-open-rejected) | Hold SPY only overnight, every night, 1993–2026 | **Rejected** — the overnight effect is real, but 504 trades a year eat all of it |
 
 Every experiment's pass/fail rules were in git **before** its results existed.
 
@@ -37,6 +38,7 @@ Git records when each file was committed, so the order is visible in the history
 | Crypto trend filter | [`ddb0b41`](https://github.com/ammaarrehman/trading-lab/commit/ddb0b417e42154f80cb6434d90e5ee1fa9f33f89) 00:44 | [`fbc8894`](https://github.com/ammaarrehman/trading-lab/commit/fbc88943fcf7543766dbce2f715856d81f529b89) 00:45 | [`b9651a6`](https://github.com/ammaarrehman/trading-lab/commit/b9651a682fca907b567da6cfebd22c4b76235c4b) 00:45 |
 | Dual momentum | [`03613d7`](https://github.com/ammaarrehman/trading-lab/commit/03613d7340073008bdf18d5505b138214765763c) 03:16 | [`f2874d2`](https://github.com/ammaarrehman/trading-lab/commit/f2874d2d02764e8d9f911424c17aafc079a9f244) 03:17 | [`5b86549`](https://github.com/ammaarrehman/trading-lab/commit/5b8654913826659a0446efed18403f67e69884ef) 03:18 |
 | Copy Congress / High Holidays / Kalshi model | [`cb93397`](https://github.com/ammaarrehman/trading-lab/commit/cb933978620b669d7f63fdee768eb403b78d8f5d) Sep 23, 21:00 | [`c263f67`](https://github.com/ammaarrehman/trading-lab/commit/c263f6774a75168daa583f585736b26e77ea2113) 21:02, [`aca10d1`](https://github.com/ammaarrehman/trading-lab/commit/aca10d1c1831a3315308fd4a6d879e7eeaa4b646) 21:05 | [`80d754b`](https://github.com/ammaarrehman/trading-lab/commit/80d754bea4c2698aa7ecf6edf4792af30c14e564) 21:08 |
+| Buy the close, sell the open | [`2e32bb9`](https://github.com/ammaarrehman/trading-lab/commit/2e32bb9494fa21a3f5e1064b7211743498fe2560) Sep 23, 23:11 (rules and engine together, before its data) | same | [`83c2c1b`](https://github.com/ammaarrehman/trading-lab/commit/83c2c1bd667fce66a54c881cd9d22a7d8de139d3) 23:12 |
 | Kalshi 15-minute | [`df46bc9`](https://github.com/ammaarrehman/trading-lab/commit/df46bc97acf895a0664d2e42e35d1b76aa6a2a4e) 01:13 | [`fcb192a`](https://github.com/ammaarrehman/trading-lab/commit/fcb192a43be148d893e02930546cde1099241d7c) 01:14 | [`f476564`](https://github.com/ammaarrehman/trading-lab/commit/f47656460d937654d8538fe2b50e3def3283eae0) 01:52 |
 
 Times are US Eastern; experiments 2–4 ran on Sep 21, 2026. Between the Kalshi
@@ -352,6 +354,32 @@ The market already knew more than a textbook model. The bots that profit are fas
 not smarter: they react in milliseconds, which a minute-by-minute test can't reproduce
 and a $250 account can't compete with.
 
+## Experiment 8: buy the close, sell the open (rejected)
+
+A well-known pattern: nearly all of the stock market's long-run gain has happened
+**overnight**, between one day's close and the next morning's open. The strategy buys
+SPY at every close and sells at every open. [Rules](docs/preregistration-overnight.md) ·
+[full output](docs/results/overnight-2026-09-23.txt)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/overnight-dark.png">
+  <img alt="Log-scale chart 1993-2026: $250 held in SPY grows to about $7,951; held only overnight before costs to about $6,236; held only overnight after 2 basis points per trade, it shrinks to about $212" src="docs/img/overnight-light.png">
+</picture>
+
+| SPY, 1993–2026 | Annual return | Sharpe |
+|---|---|---|
+| Overnight only, **before** costs | 10.1% | **0.96** |
+| Trading hours only (open → close) | 0.7% | 0.12 |
+| Buy and hold | 10.9% | 0.65 |
+| Overnight only, **after** 2 bp per trade | **−0.5%** | 0.01 |
+
+**Verdict: rejected, on every check.** The pattern itself is real, and the cleanest
+effect in this repo: holding only overnight earned almost all of the market's return
+with lower risk, while the trading session earned almost nothing. But capturing it means
+**504 trades a year**, and even 0.02% per trade (generous for fractional market orders
+at the open and close) adds up to about 10% a year, the entire effect. At 0.05% per trade
+it loses 14% a year. QQQ showed the same thing.
+
 ## Safety design
 
 The account holds real money, so the setup assumed any AI involved could make mistakes:
@@ -374,6 +402,7 @@ The account holds real money, so the setup assumed any AI involved could make mi
 
 - **Writing the pass/fail rules first is what makes a result believable.** Without them, the 150-day crypto average or a 5bp cost assumption would have been easy to reach for.
 - **Finding a dead strategy cheaply is a success.** This cost $0 in trading losses and caught the failure before any automation was built.
+- **A real pattern isn't a tradable one.** The overnight effect is genuine, and trading costs still erase it.
 - **Costs dominate short-horizon strategies.** Going from 5bp to 25bp slippage turned +53% into −41%, and on Kalshi, fees turned roughly break-even into a steady loss.
 - **A published edge isn't a current edge.** Dual momentum reproduced its book-era results, then lagged the market for 11 years after publication.
 - **One extreme year can manufacture a "pattern."** The Rosh Hashanah effect is entirely 2008.
@@ -396,13 +425,15 @@ python3 kalshi15m.py --self-test
 python3 kalshi15m.py --fetch && python3 kalshi15m.py   # ~30 min download
 python3 dual_momentum.py --self-test && python3 dual_momentum.py
 python3 high_holidays.py --self-test && python3 high_holidays.py
+python3 overnight.py --self-test && python3 overnight.py
 git clone --depth 1 https://github.com/timothycarambat/senate-stock-watcher-data data/congress/senate-repo
 python3 copy_congress.py --self-test && python3 copy_congress.py
 python3 kalshi_model.py --self-test && python3 kalshi_model.py --search   # needs kalshi15m --fetch first
 
 python3 make_charts.py && python3 make_charts.py --crypto \
   && python3 make_charts.py --kalshi && python3 make_charts.py --momentum \
-  && python3 make_charts.py --congress && python3 make_charts.py --holidays
+  && python3 make_charts.py --congress && python3 make_charts.py --holidays \
+  && python3 make_charts.py --overnight
 ```
 
 ## Layout
@@ -414,6 +445,7 @@ python3 make_charts.py && python3 make_charts.py --crypto \
 - `copy_congress.py` — copy-Congress test (NANC + Senate disclosures), self-tests
 - `high_holidays.py` — Rosh Hashanah–Yom Kippur test, self-tests
 - `kalshi_model.py` — pre-registered Kalshi model search, self-tests
+- `overnight.py` — buy-the-close/sell-the-open test, self-tests
 - `make_charts.py` — renders the README charts
 - `artifacts/` — raw Robinhood MCP schema dump (source of truth), checksum, capability notes
 - `docs/preregistration-*.md` — rules written before each follow-up test
