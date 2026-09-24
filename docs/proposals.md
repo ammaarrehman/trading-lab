@@ -54,6 +54,12 @@ See `docs/preregistration-kalshi15m.md` and `docs/results/kalshi15m-2026-09-21.t
 No gross edge before fees either. Maker (limit-order) strategies remain untested,
 because fills can't be modeled from candlesticks.
 
+### v9-overnight, v10-faber — DONE, rejected (2026-09-23)
+Overnight: real effect, erased by costs. Faber: passed 4 of 5 checks and failed only the
+50bp stress. Re-testing Faber with a gentler cost on the same data would be goalpost
+moving. The honest next step is **forward paper trading** from today, which is new data
+nobody has seen.
+
 ### v6/v7/v8 — DONE, all rejected (2026-09-23)
 Copy Congress (NANC + Senate disclosures), Sell Rosh Hashanah / Buy Yom Kippur, and a
 pre-registered Kalshi model search. The Kalshi holdout (markets opening 2025-12-10 →

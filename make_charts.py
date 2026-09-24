@@ -8,6 +8,7 @@
     python3 make_charts.py --congress # NANC vs SPY vs QQQ
     python3 make_charts.py --holidays # Rosh Hashanah-Yom Kippur window, every year
     python3 make_charts.py --overnight # overnight returns before and after costs
+    python3 make_charts.py --faber    # Faber allocation drawdowns vs holding
 """
 import argparse
 import matplotlib
@@ -258,6 +259,33 @@ def overnight_main():
     print("overnight charts written to docs/img/")
 
 
+def faber_main():
+    import faber as fb
+    opens, closes = fb.fetch()
+    _, strat, bench, spy = fb.report(opens, closes, out=lambda *_: None)
+    series = (("SPY (context)", spy, "series2"), ("Same 5 ETFs, held", bench, "bench"),
+              ("Faber 10-month rule", strat, "series"))
+    for name, th in THEMES.items():
+        fig, ax = plt.subplots(figsize=(9, 3.8), facecolor=th["bg"])
+        style(ax, th)
+        for label, eq, key in series:
+            dd = (eq / eq.cummax() - 1) * 100
+            ax.plot(dd.index, dd.values, color=th[key], linewidth=1.6,
+                    label=f"{label}: worst {dd.min():.0f}%")
+        h, l = ax.get_legend_handles_labels()
+        leg = ax.legend(h[::-1], l[::-1], loc="lower right", frameon=False, fontsize=10,
+                        bbox_to_anchor=(1.0, 0.02))
+        for t in leg.get_texts():
+            t.set_color(th["ink"])
+        ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
+        ax.set_title("Drop from previous peak, 2008–2026: the trend rule's real benefit",
+                     loc="left", color=th["ink"], fontsize=12.5, fontweight="bold", pad=12)
+        fig.subplots_adjust(left=0.08, right=0.97, top=0.85, bottom=0.1)
+        fig.savefig(f"docs/img/faber-{name}.png", dpi=160, facecolor=th["bg"])
+        plt.close(fig)
+    print("faber charts written to docs/img/")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--kalshi", action="store_true")
@@ -266,7 +294,10 @@ def main():
     ap.add_argument("--congress", action="store_true")
     ap.add_argument("--holidays", action="store_true")
     ap.add_argument("--overnight", action="store_true")
+    ap.add_argument("--faber", action="store_true")
     a = ap.parse_args()
+    if a.faber:
+        return faber_main()
     if a.overnight:
         return overnight_main()
     if a.congress:

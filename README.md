@@ -8,7 +8,7 @@ before looking at any data, built a backtest designed to catch its own bugs, and
 once. **Nothing passed, so no money ever traded.** That's the intended outcome when the
 strategies don't hold up.
 
-> Status: **Eight experiments, every strategy rejected, $0 lost.** No live trading code exists in this repo.
+> Status: **Nine experiments, every strategy rejected, $0 lost.** The nearest miss: a published trend-following allocation that passed 4 of 5 checks. No live trading code exists in this repo.
 
 | Experiment | What was tested | Result |
 |---|---|---|
@@ -20,6 +20,7 @@ strategies don't hold up.
 | ["Sell Rosh Hashanah, buy Yom Kippur"](#experiment-6-sell-rosh-hashanah-buy-yom-kippur-rejected) | The old Wall Street saying, S&P 500 1950–2026 | **Rejected** — not significant; the whole effect is one year (2008) |
 | [A Kalshi 15-minute model](#experiment-7-searching-for-a-kalshi-15-minute-model-rejected) | Pre-registered search over 105 "fair value" model settings | **Rejected** — none worked even in-sample; Kalshi's own price was more accurate |
 | [Buy the close, sell the open](#experiment-8-buy-the-close-sell-the-open-rejected) | Hold SPY only overnight, every night, 1993–2026 | **Rejected** — the overnight effect is real, but 504 trades a year eat all of it |
+| [Faber 10-month trend allocation](#experiment-9-faber-10-month-trend-allocation-rejected-nearest-miss) | Published 5-ETF trend rule, tested only after publication (2008–2026) | **Rejected, narrowly** — cut the worst drop from −47% to −15%, but failed the high-cost stress check |
 
 Every experiment's pass/fail rules were in git **before** its results existed.
 
@@ -39,6 +40,7 @@ Git records when each file was committed, so the order is visible in the history
 | Dual momentum | [`03613d7`](https://github.com/ammaarrehman/trading-lab/commit/03613d7340073008bdf18d5505b138214765763c) 03:16 | [`f2874d2`](https://github.com/ammaarrehman/trading-lab/commit/f2874d2d02764e8d9f911424c17aafc079a9f244) 03:17 | [`5b86549`](https://github.com/ammaarrehman/trading-lab/commit/5b8654913826659a0446efed18403f67e69884ef) 03:18 |
 | Copy Congress / High Holidays / Kalshi model | [`cb93397`](https://github.com/ammaarrehman/trading-lab/commit/cb933978620b669d7f63fdee768eb403b78d8f5d) Sep 23, 21:00 | [`c263f67`](https://github.com/ammaarrehman/trading-lab/commit/c263f6774a75168daa583f585736b26e77ea2113) 21:02, [`aca10d1`](https://github.com/ammaarrehman/trading-lab/commit/aca10d1c1831a3315308fd4a6d879e7eeaa4b646) 21:05 | [`80d754b`](https://github.com/ammaarrehman/trading-lab/commit/80d754bea4c2698aa7ecf6edf4792af30c14e564) 21:08 |
 | Buy the close, sell the open | [`2e32bb9`](https://github.com/ammaarrehman/trading-lab/commit/2e32bb9494fa21a3f5e1064b7211743498fe2560) Sep 23, 23:11 (rules and engine together, before its data) | same | [`83c2c1b`](https://github.com/ammaarrehman/trading-lab/commit/83c2c1bd667fce66a54c881cd9d22a7d8de139d3) 23:12 |
+| Faber allocation | [`71acf05`](https://github.com/ammaarrehman/trading-lab/commit/71acf0531b99b8944e74d57dabedf10b6fbc33b6) Sep 23, 23:17 (rules and engine together, before its data) | same | [`b29d5c4`](https://github.com/ammaarrehman/trading-lab/commit/b29d5c42e0c03b3e690f095a6a7db6b875fd98b6) 23:18 |
 | Kalshi 15-minute | [`df46bc9`](https://github.com/ammaarrehman/trading-lab/commit/df46bc97acf895a0664d2e42e35d1b76aa6a2a4e) 01:13 | [`fcb192a`](https://github.com/ammaarrehman/trading-lab/commit/fcb192a43be148d893e02930546cde1099241d7c) 01:14 | [`f476564`](https://github.com/ammaarrehman/trading-lab/commit/f47656460d937654d8538fe2b50e3def3283eae0) 01:52 |
 
 Times are US Eastern; experiments 2–4 ran on Sep 21, 2026. Between the Kalshi
@@ -380,6 +382,65 @@ with lower risk, while the trading session earned almost nothing. But capturing 
 at the open and close) adds up to about 10% a year, the entire effect. At 0.05% per trade
 it loses 14% a year. QQQ showed the same thing.
 
+## Experiment 9: Faber 10-month trend allocation (rejected, nearest miss)
+
+After eight rejections I looked for strategies with a real record **after** being
+published, since research shows published edges shrink by about half once they're known
+([McLean & Pontiff](https://www.researchgate.net/publication/254926004_Does_Academic_Research_Destroy_Stock_Return_Predictability)).
+The strongest candidate was Mebane Faber's 2007 rule. Hold five ETFs (US stocks,
+international stocks, Treasuries, real estate, commodities), 20% each, but each month
+move any ETF trading below its 10-month average into T-bills. Only post-publication
+data was used (2008–2026), and the benchmark is **the same five ETFs, simply held**.
+[Rules](docs/preregistration-faber.md) · [full output](docs/results/faber-2026-09-23.txt)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/faber-dark.png">
+  <img alt="Drawdown chart 2008-2026: the Faber rule's worst drop was -15%, versus -47% for the same five ETFs held and -52% for SPY" src="docs/img/faber-light.png">
+</picture>
+
+| 2008–2026 | Faber rule | Same 5 ETFs, held | SPY (context) |
+|---|---|---|---|
+| Annual return | 4.5% | 6.0% | **11.2%** |
+| Sharpe | **0.61** | 0.49 | 0.65 |
+| Worst drop | **−14.7%** | −47.4% | −52.6% |
+
+| Check | Result |
+|---|---|
+| Sharpe ≥ same 5 held | ✅ 0.61 vs 0.49 |
+| Worst drop ≤ 60% of held's | ✅ −15% vs −47% |
+| 8- and 12-month averages agree | ✅ both |
+| Positive in both halves | ✅ |
+| Still better at 0.5% cost per trade | ❌ 0.42 vs 0.48 |
+
+**Verdict: rejected by one check.** This is the only strategy here that did what its
+author claimed after publication: it sidestepped most of 2008 and 2022 and cut the worst
+drop by more than two-thirds. It failed only the high-cost stress test. Loosening that
+test now, after seeing the result, would be moving the goalposts, so the verdict stands.
+Note also what it *doesn't* do: it earned less than half of SPY's return. Its value is
+smaller losses, not bigger gains.
+
+## What the research says actually works
+
+Reddit itself blocks the crawler my research tool uses, so this section draws on
+published backtests and studies that cover what retail traders run:
+
+- **Published edges shrink.** Across 82 documented anomalies, returns fell 26% out of
+  sample and 58% in the five years after publication
+  ([McLean & Pontiff](https://www.researchgate.net/publication/254926004_Does_Academic_Research_Destroy_Stock_Return_Predictability)).
+  Experiment 4 is a live example.
+- **The Wheel** (selling options, popular on r/thetagang): one 2015–2025 backtest had it at
+  1.0% a year vs SPY's 11.4% ([report](https://glama.ai/mcp/servers/@Ademscodeisnotsobad/Quant-Companion-MCP/blob/69bda03318a3adee9cb1ed6be22eee58b031542c/backtest_results/OPTIONS_STRATEGIES_REPORT.md)).
+  It also needs thousands of dollars per contract, so it can't be run on $250.
+- **Prediction markets:** the reliable profits go to market makers and sub-second
+  arbitrage bots, which need infrastructure a small account doesn't have (experiments 3 and 7).
+- **Trend-following** has the best post-publication record of the ideas here, as
+  experiment 9 shows, but mainly as a way to lose less, not to earn more
+  ([Capital Spectator](https://www.capitalspectator.com/tactical-asset-allocation-for-the-real-world/)).
+
+**Across all nine experiments, nothing beat plainly holding a broad index fund on
+return.** SPY's 11.2% a year since 2008 was higher than every strategy tested. That isn't
+investment advice; it's what this data shows.
+
 ## Safety design
 
 The account holds real money, so the setup assumed any AI involved could make mistakes:
@@ -402,6 +463,7 @@ The account holds real money, so the setup assumed any AI involved could make mi
 
 - **Writing the pass/fail rules first is what makes a result believable.** Without them, the 150-day crypto average or a 5bp cost assumption would have been easy to reach for.
 - **Finding a dead strategy cheaply is a success.** This cost $0 in trading losses and caught the failure before any automation was built.
+- **The best strategy found lost less, not gained more.** Faber's rule cut the worst drop from −47% to −15%.
 - **A real pattern isn't a tradable one.** The overnight effect is genuine, and trading costs still erase it.
 - **Costs dominate short-horizon strategies.** Going from 5bp to 25bp slippage turned +53% into −41%, and on Kalshi, fees turned roughly break-even into a steady loss.
 - **A published edge isn't a current edge.** Dual momentum reproduced its book-era results, then lagged the market for 11 years after publication.
@@ -426,6 +488,7 @@ python3 kalshi15m.py --fetch && python3 kalshi15m.py   # ~30 min download
 python3 dual_momentum.py --self-test && python3 dual_momentum.py
 python3 high_holidays.py --self-test && python3 high_holidays.py
 python3 overnight.py --self-test && python3 overnight.py
+python3 faber.py --self-test && python3 faber.py
 git clone --depth 1 https://github.com/timothycarambat/senate-stock-watcher-data data/congress/senate-repo
 python3 copy_congress.py --self-test && python3 copy_congress.py
 python3 kalshi_model.py --self-test && python3 kalshi_model.py --search   # needs kalshi15m --fetch first
@@ -433,7 +496,7 @@ python3 kalshi_model.py --self-test && python3 kalshi_model.py --search   # need
 python3 make_charts.py && python3 make_charts.py --crypto \
   && python3 make_charts.py --kalshi && python3 make_charts.py --momentum \
   && python3 make_charts.py --congress && python3 make_charts.py --holidays \
-  && python3 make_charts.py --overnight
+  && python3 make_charts.py --overnight && python3 make_charts.py --faber
 ```
 
 ## Layout
@@ -446,6 +509,7 @@ python3 make_charts.py && python3 make_charts.py --crypto \
 - `high_holidays.py` — Rosh Hashanah–Yom Kippur test, self-tests
 - `kalshi_model.py` — pre-registered Kalshi model search, self-tests
 - `overnight.py` — buy-the-close/sell-the-open test, self-tests
+- `faber.py` — Faber 10-month trend allocation test, self-tests
 - `make_charts.py` — renders the README charts
 - `artifacts/` — raw Robinhood MCP schema dump (source of truth), checksum, capability notes
 - `docs/preregistration-*.md` — rules written before each follow-up test
