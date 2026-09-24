@@ -18,6 +18,7 @@ import argparse
 import glob
 import json
 import math
+import re
 from pathlib import Path
 
 import numpy as np
@@ -64,6 +65,12 @@ def part_a(close, out):
 
 # ------------------------------------------------------------- part B
 
+def clean_ticker(raw):
+    """Tickers sometimes arrive wrapped in an HTML link: <a href=...>UNP</a>."""
+    tk = re.sub(r"<[^>]+>", "", raw or "").strip().upper()
+    return tk
+
+
 def load_filings(root=SENATE):
     """One row per disclosed Senate stock purchase with filing + trade dates."""
     rows = []
@@ -71,7 +78,7 @@ def load_filings(root=SENATE):
         for rep in json.load(open(f)):
             filed = pd.to_datetime(rep.get("date_recieved"), errors="coerce")
             for t in rep.get("transactions") or []:
-                tk = (t.get("ticker") or "").strip().upper()
+                tk = clean_ticker(t.get("ticker"))
                 if (t.get("type") != "Purchase" or t.get("asset_type") != "Stock"
                         or not tk or tk in ("--", "N/A")):
                     continue
@@ -196,7 +203,12 @@ def self_test():
     assert abs(t2["excess"].iloc[0] - t["excess"].iloc[0]) < 1e-12
     print("    prices on/before the filing date don't matter ..... PASS")
 
-    print("\n[4] Clustered standard error")
+    print("\n[4] Ticker cleaning")
+    assert clean_ticker('<a href="https://finance.yahoo.com/q?s=unp" target="_blank">UNP</a>') == "UNP"
+    assert clean_ticker(" brk.b ") == "BRK.B" and clean_ticker(None) == ""
+    print("    HTML-wrapped and plain tickers ..................... PASS")
+
+    print("\n[5] Clustered standard error")
     x = pd.Series([1.0, 1.0, -1.0, -1.0])
     g = pd.Series(["a", "a", "b", "b"])
     m, se = clustered(x, g)
