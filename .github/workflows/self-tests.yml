@@ -29,3 +29,5 @@ jobs:
         run: python kalshi_model.py --self-test
       - name: Overnight engine
         run: python overnight.py --self-test
+      - name: Faber allocation engine
+        run: python faber.py --self-test
