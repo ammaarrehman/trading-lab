@@ -93,7 +93,7 @@ Verify `artifacts/mcp-tools-list.json` against `artifacts/SHA256SUMS` with `shas
 
 Commit. Do not push yet.
 
-### Task 2 — GitHub (private)
+### Task 2 — GitHub (created private)
 
 The owner authenticates `gh` themselves (`gh auth login`). You do not handle credentials.
 
@@ -102,7 +102,7 @@ Once they confirm, run:
 gh repo create trading-lab --private --source=. --push
 ```
 
-**Private.** Do not make it public. Do not change visibility later without the owner explicitly asking.
+**Visibility.** The owner approved publishing this repo (2026-09-28), but only after the remaining publication checks are complete: the README fixes reach the GitLab mirror, the pre-publication re-scan of the GitLab copy comes back clean, and the owner confirms. Until then it stays private. Changing visibility is the owner's action only; never change it yourself.
 
 ### Task 3 — Run the backtest
 
