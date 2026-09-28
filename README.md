@@ -1,7 +1,5 @@
 # trading-lab
 
-[![self-tests](https://github.com/ammaarrehman/trading-lab/actions/workflows/self-tests.yml/badge.svg)](https://github.com/ammaarrehman/trading-lab/actions/workflows/self-tests.yml)
-
 **Do the trading strategies people use actually have an edge, and would any be worth
 automating on an AI-agent brokerage account?** For each idea I wrote the pass/fail rules
 before looking at any data, built a backtest designed to catch its own bugs, and ran it
@@ -31,25 +29,26 @@ Every experiment's pass/fail rules were in git **before** its results existed.
 
 ### Proof the rules came first
 
-Git records when each file was committed, so the order is visible in the history:
+Git records when each file was committed, so the order is visible in the history (verify any
+row with `git log` or `git show <id>`):
 
 | | Rules committed | Engine committed | Results committed |
 |---|---|---|---|
-| Stock mean reversion | [`4fee93e`](https://github.com/ammaarrehman/trading-lab/commit/4fee93ec367250f9b8471a3c2c2d31dc4df772ec) Sep 20, 22:40 (decision table in `CLAUDE.md`) | [`f907d18`](https://github.com/ammaarrehman/trading-lab/commit/f907d1862a48a6fc3d58042ac7e8abe380da777d) 22:41 | [`0a9afb7`](https://github.com/ammaarrehman/trading-lab/commit/0a9afb76ce6dc92cca41a5d70bfbec0cb5c890a0) 22:48 |
-| Crypto trend filter | [`ddb0b41`](https://github.com/ammaarrehman/trading-lab/commit/ddb0b417e42154f80cb6434d90e5ee1fa9f33f89) 00:44 | [`fbc8894`](https://github.com/ammaarrehman/trading-lab/commit/fbc88943fcf7543766dbce2f715856d81f529b89) 00:45 | [`b9651a6`](https://github.com/ammaarrehman/trading-lab/commit/b9651a682fca907b567da6cfebd22c4b76235c4b) 00:45 |
-| Dual momentum | [`03613d7`](https://github.com/ammaarrehman/trading-lab/commit/03613d7340073008bdf18d5505b138214765763c) 03:16 | [`f2874d2`](https://github.com/ammaarrehman/trading-lab/commit/f2874d2d02764e8d9f911424c17aafc079a9f244) 03:17 | [`5b86549`](https://github.com/ammaarrehman/trading-lab/commit/5b8654913826659a0446efed18403f67e69884ef) 03:18 |
-| Copy Congress / High Holidays / Kalshi model | [`cb93397`](https://github.com/ammaarrehman/trading-lab/commit/cb933978620b669d7f63fdee768eb403b78d8f5d) Sep 23, 21:00 | [`c263f67`](https://github.com/ammaarrehman/trading-lab/commit/c263f6774a75168daa583f585736b26e77ea2113) 21:02, [`aca10d1`](https://github.com/ammaarrehman/trading-lab/commit/aca10d1c1831a3315308fd4a6d879e7eeaa4b646) 21:05 | [`80d754b`](https://github.com/ammaarrehman/trading-lab/commit/80d754bea4c2698aa7ecf6edf4792af30c14e564) 21:08 |
-| Buy the close, sell the open | [`2e32bb9`](https://github.com/ammaarrehman/trading-lab/commit/2e32bb9494fa21a3f5e1064b7211743498fe2560) Sep 23, 23:11 (rules and engine together, before its data) | same | [`83c2c1b`](https://github.com/ammaarrehman/trading-lab/commit/83c2c1bd667fce66a54c881cd9d22a7d8de139d3) 23:12 |
-| Faber allocation | [`71acf05`](https://github.com/ammaarrehman/trading-lab/commit/71acf0531b99b8944e74d57dabedf10b6fbc33b6) Sep 23, 23:17 (rules and engine together, before its data) | same | [`b29d5c4`](https://github.com/ammaarrehman/trading-lab/commit/b29d5c42e0c03b3e690f095a6a7db6b875fd98b6) 23:18 |
-| Kalshi 15-minute | [`df46bc9`](https://github.com/ammaarrehman/trading-lab/commit/df46bc97acf895a0664d2e42e35d1b76aa6a2a4e) 01:13 | [`fcb192a`](https://github.com/ammaarrehman/trading-lab/commit/fcb192a43be148d893e02930546cde1099241d7c) 01:14 | [`f476564`](https://github.com/ammaarrehman/trading-lab/commit/f47656460d937654d8538fe2b50e3def3283eae0) 01:52 |
+| Stock mean reversion | `4fee93e` Sep 20, 22:40 (decision table in `CLAUDE.md`) | `f907d18` 22:41 | `0a9afb7` 22:48 |
+| Crypto trend filter | `ddb0b41` 00:44 | `fbc8894` 00:45 | `b9651a6` 00:45 |
+| Dual momentum | `03613d7` 03:16 | `f2874d2` 03:17 | `5b86549` 03:18 |
+| Copy Congress / High Holidays / Kalshi model | `cb93397` Sep 23, 21:00 | `c263f67` 21:02, `aca10d1` 21:05 | `80d754b` 21:08 |
+| Buy the close, sell the open | `2e32bb9` Sep 23, 23:11 (rules and engine together, before its data) | same | `83c2c1b` 23:12 |
+| Faber allocation | `71acf05` Sep 23, 23:17 (rules and engine together, before its data) | same | `b29d5c4` 23:18 |
+| Kalshi 15-minute | `df46bc9` 01:13 | `fcb192a` 01:14 | `f476564` 01:52 |
 
 Times are US Eastern; experiments 2–4 ran on Sep 21, 2026. Between the Kalshi
-engine and its results, two commits changed only the downloader ([`29ef0cf`](https://github.com/ammaarrehman/trading-lab/commit/29ef0cf90ddaae4a8a1402f89da10c438014c8bd),
-[`7281b2d`](https://github.com/ammaarrehman/trading-lab/commit/7281b2db4862652c7d2a0423f1f938d65b8236d2)); no strategy or rule
+engine and its results, two commits changed only the downloader (`29ef0cf`,
+`7281b2d`); no strategy or rule
 changed. For experiment 1, the rules were settled in earlier planning sessions and
 first entered git with the project itself. For experiment 5, the first real run was
 invalid (tickers were wrapped in HTML links). Its output was deleted unread, and the
-parser fix ([`b3b4f7f`](https://github.com/ammaarrehman/trading-lab/commit/b3b4f7f36bd1aa8aa7ddcb5cd13997b1e6837446)) was committed
+parser fix (`b3b4f7f`) was committed
 before the real run.
 
 ## Background
