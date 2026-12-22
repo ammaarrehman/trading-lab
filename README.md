@@ -2,8 +2,8 @@
 
 **Do the trading strategies people use actually have an edge, and would any be worth
 automating on an AI-agent brokerage account?** For each idea I wrote the pass/fail rules
-before looking at any data, built a backtest designed to catch its own bugs, and ran it
-once. **Nothing passed, so no money ever traded.** That's the intended outcome when the
+before any results existed, built a backtest designed to catch its own bugs, and let the
+rules decide. **Nothing passed, so no money ever traded.** That's the intended outcome when the
 strategies don't hold up.
 
 > Status: **Nine experiments, every strategy rejected, $0 lost.** The nearest miss: a published trend-following allocation that passed 4 of 5 checks. No live trading code exists in this repo.
@@ -24,7 +24,7 @@ Every experiment's pass/fail rules were in git **before** its results existed.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/method-dark.svg">
-  <img alt="How every experiment was run: 1 write the rules, 2 commit to git, 3 build and self-test, 4 download data and run once, 5 verdict by the rules" src="docs/img/method-light.svg">
+  <img alt="How every experiment was run: 1 write the rules, 2 commit to git, 3 build and self-test, 4 get data and run, 5 verdict by the rules" src="docs/img/method-light.svg">
 </picture>
 
 ### Proof the rules came first
@@ -464,7 +464,7 @@ The account holds real money, so the setup assumed any AI involved could make mi
 - **Finding a dead strategy cheaply is a success.** This cost $0 in trading losses and caught the failure before any automation was built.
 - **The best strategy found lost less, not gained more.** Faber's rule cut the worst drop from −47% to −15%.
 - **A real pattern isn't a tradable one.** The overnight effect is genuine, and trading costs still erase it.
-- **Costs dominate short-horizon strategies.** Going from 5bp to 25bp slippage turned +53% into −41%, and on Kalshi, fees turned roughly break-even into a steady loss.
+- **Costs dominate short-horizon strategies.** Going from 5bp to 25bp slippage turned +54% into −41%, and on Kalshi, fees turned roughly break-even into a steady loss.
 - **A published edge isn't a current edge.** Dual momentum reproduced its book-era results, then lagged the market for 11 years after publication.
 - **One extreme year can manufacture a "pattern."** The Rosh Hashanah effect is entirely 2008.
 - **Markets can be smarter than a textbook model.** Kalshi's price beat the fair-value model at predicting its own outcome.
